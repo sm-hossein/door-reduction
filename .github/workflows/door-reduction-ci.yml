@@ -1,0 +1,130 @@
+# GitLab -> GitHub migration: CI only, no build publishing or Zoho deployment.
+name: Door Reduction CI (no deploy)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: door-reduction-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression-tests:
+    name: Node ${{ matrix.node }} regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check JavaScript syntax in backend and widgets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check server.js
+          node --check DoorReductionBackend.js
+          node --check zohoTestHandler.js
+          find src -type f \( -name '*.js' -o -name '*.cjs' \) -print0 |
+            xargs -0 -r -n1 node --check
+          node --check public/zoho-widget/app/app.js
+          node --check public/zoho-widget/app/form-interactions.js
+          node --check public/zoho-widget/reduction-result-widget/app/app.js
+
+      - name: Run Door Reduction regression tests (including PDF)
+        env:
+          CI: 'true'
+        run: npm test
+
+  api-smoke:
+    name: Local API smoke test (no CRM access)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Start local API and verify health, fixtures and 404 handling
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node server.js > "$RUNNER_TEMP/door-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3001/ > "$RUNNER_TEMP/door-health.json"; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              echo "Local API exited before readiness"
+              cat "$RUNNER_TEMP/door-api.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          [[ "$ready" == true ]] || {
+            echo "Local API did not become ready"
+            cat "$RUNNER_TEMP/door-api.log"
+            exit 1
+          }
+
+          node -e '
+            const fs = require("node:fs");
+            const response = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/door-health.json", "utf8"));
+            if (response.ok !== true || response.service !== "door-reduction-api") process.exit(1);
+            console.log("Health endpoint OK");
+          '
+
+          curl --fail --silent --show-error \
+            http://127.0.0.1:3001/api/door/jobs > "$RUNNER_TEMP/door-jobs.json"
+          node -e '
+            const fs = require("node:fs");
+            const rows = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/door-jobs.json", "utf8"));
+            if (!Array.isArray(rows)) process.exit(1);
+            console.log("Local CSV fixture endpoint OK: " + rows.length + " jobs");
+          '
+
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:3001/api/door/CI-NONEXISTENT-JOB-99999)
+          [[ "$status" == 404 ]] || {
+            echo "Expected 404 for missing door, got $status"
+            exit 1
+          }
+          echo "Local API smoke checks passed. No Zoho CRM requests or deployments."
