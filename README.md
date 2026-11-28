@@ -97,6 +97,33 @@ and restores the previously selected value.
 
 The legacy VBA modules are retained in `legacy-access-vba/` to make parity checks and migration debugging possible. The local Access database itself is intentionally ignored because it is a large, environment-specific artifact.
 
+## Local shadow validation
+
+The shadow harness validates a proposed Product Definition mapping without changing CRM or the
+authoritative calculation engine. It captures selected records through the existing local data
+provider, calculates a baseline, maps the records into proposed Product Definitions and Product
+Definition Components, adapts that model back through the same calculator boundary, and compares
+component identity, group, section, quantity, and size.
+
+Python 3 is required only for its standard-library SQLite support. Run the default sanitized local
+single-door and French-door examples with:
+
+```bash
+npm run shadow:door
+```
+
+Choose other local fixture IDs or output locations with:
+
+```bash
+node scripts/run-shadow-validation.js --doors=15681,15692 --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.json
+```
+
+The database and report are local ignored artifacts. They contain the source snapshot, proposed
+definitions, current and shadow results, and explicit comparison rows. Never place credentials,
+unsanitized CRM exports, or customer data in committed fixtures. The harness performs no CRM
+writes and does not decide when child Product Definitions are permitted; that remains an open
+product question. The existing Node.js result remains authoritative during validation.
+
 ## Project structure
 
 | Path | Description |
