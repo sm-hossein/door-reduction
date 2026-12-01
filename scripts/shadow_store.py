@@ -12,7 +12,8 @@ from pathlib import Path
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, all_match INTEGER NOT NULL, snapshot_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS product_definitions (run_id INTEGER NOT NULL, definition_id TEXT NOT NULL, source_id TEXT NOT NULL, name TEXT NOT NULL, definition_type TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS product_definition_components (run_id INTEGER NOT NULL, specification_id TEXT NOT NULL, definition_id TEXT, component_id TEXT NOT NULL, group_name TEXT, section_name TEXT, side TEXT, quantity_rule TEXT);
+CREATE TABLE IF NOT EXISTS product_definition_components (run_id INTEGER NOT NULL, specification_id TEXT NOT NULL, definition_id TEXT, component_id TEXT NOT NULL, group_name TEXT, section_name TEXT, side TEXT, quantity_rule TEXT, measurement TEXT);
+CREATE TABLE IF NOT EXISTS proposed_components (run_id INTEGER NOT NULL, component_id TEXT NOT NULL, component_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS results (run_id INTEGER NOT NULL, door_id TEXT NOT NULL, result_kind TEXT NOT NULL, result_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS comparisons (run_id INTEGER NOT NULL, door_id TEXT NOT NULL, door_type TEXT, matches INTEGER NOT NULL, current_count INTEGER NOT NULL, shadow_count INTEGER NOT NULL, differences_json TEXT NOT NULL);
 """
@@ -22,9 +23,12 @@ def save(database: Path, payload: dict) -> int:
     database.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(database) as connection:
         connection.executescript(SCHEMA)
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definition_components)")}
+        if "measurement" not in columns:
+            connection.execute("ALTER TABLE product_definition_components ADD COLUMN measurement TEXT")
         cursor = connection.execute(
             "INSERT INTO runs(created_at, all_match, snapshot_json) VALUES (?, ?, ?)",
-            (payload["generatedAt"], int(payload["allMatch"]), json.dumps(payload["snapshot"], sort_keys=True)),
+            (payload.get("generatedAt", payload["snapshot"]["capturedAt"]), int(payload["allMatch"]), json.dumps(payload["snapshot"], sort_keys=True)),
         )
         run_id = int(cursor.lastrowid)
         for item in payload["model"]["definitions"]:
@@ -34,8 +38,13 @@ def save(database: Path, payload: dict) -> int:
             )
         for item in payload["model"]["productDefinitionComponents"]:
             connection.execute(
-                "INSERT INTO product_definition_components VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (run_id, item["id"], item.get("productDefinitionId"), item["componentId"], item["group"], item["section"], item["side"], item["quantityRule"]),
+                "INSERT INTO product_definition_components VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, item["id"], item.get("productDefinitionId"), item["componentId"], item["group"], item["section"], item["side"], item["quantityRule"], item["measurement"]),
+            )
+        for item in payload["model"]["components"]:
+            connection.execute(
+                "INSERT INTO proposed_components VALUES (?, ?, ?)",
+                (run_id, item["Component ID"], json.dumps(item, sort_keys=True)),
             )
         for case in payload["cases"]:
             for kind in ("currentResult", "shadowResult"):

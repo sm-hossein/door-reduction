@@ -1,10 +1,10 @@
 import { ExportDoorDataToJSON } from "../calcDoorOutput.js";
 
-const copy = value => JSON.parse(JSON.stringify(value));
+const cloneJsonValue = value => JSON.parse(JSON.stringify(value));
 
 function sanitizedDoor(door) {
   return {
-    ...copy(door),
+    ...cloneJsonValue(door),
     "Job Name": "[REDACTED]",
     "Order Notes": "[REDACTED]"
   };
@@ -20,12 +20,12 @@ export function captureSnapshot(provider, doorIds) {
     const key = String(productId || "");
     if (!key || productComponents.has(key)) return;
     const rows = provider.getProductComponentsByProductId(key) || [];
-    productComponents.set(key, copy(rows));
+    productComponents.set(key, cloneJsonValue(rows));
     for (const row of rows) {
       const componentId = String(row["Component ID"] || "");
       if (componentId && !components.has(componentId)) {
         const component = provider.getComponentById(componentId);
-        if (component) components.set(componentId, copy(component));
+        if (component) components.set(componentId, cloneJsonValue(component));
       }
     }
   };
@@ -37,7 +37,7 @@ export function captureSnapshot(provider, doorIds) {
     for (const productId of [door["Product ID"], door["Secondary Product ID"]]) {
       if (!productId) continue;
       const product = provider.getProductById(productId);
-      if (product) products.set(String(productId), copy(product));
+      if (product) products.set(String(productId), cloneJsonValue(product));
       loadProductComponents(productId);
     }
     loadProductComponents(door.Type);
@@ -46,7 +46,7 @@ export function captureSnapshot(provider, doorIds) {
   return {
     capturedAt: new Date().toISOString(),
     source: "sanitized-local-fixture",
-    staticTables: copy(provider.getStaticTables()),
+    staticTables: cloneJsonValue(provider.getStaticTables()),
     doors,
     products: [...products.values()],
     components: [...components.values()],
@@ -109,16 +109,18 @@ export function mapSnapshotToProposedModel(snapshot) {
   return {
     definitions,
     productDefinitionComponents,
-    components: copy(snapshot.components),
+    components: cloneJsonValue(snapshot.components),
     openQuestions: ["Criteria for permitting child Product Definitions"]
   };
 }
 
 export function createMappedProvider(snapshot, model) {
-  const mapped = copy(snapshot);
+  const mapped = cloneJsonValue(snapshot);
+  const definitionById = new Map(model.definitions.map(item => [item.id, item]));
+  mapped.components = cloneJsonValue(model.components);
   mapped.productComponents = model.productDefinitionComponents.map(row => ({
     "Product Component ID": row.sourceProductComponentId,
-    "Product ID": row.sourceProductId,
+    "Product ID": definitionById.get(row.productDefinitionId)?.sourceId || "",
     Quantity: row.quantityRule,
     Measurement: row.measurement,
     "Component ID": row.componentId,
@@ -129,25 +131,61 @@ export function createMappedProvider(snapshot, model) {
   return createSnapshotProvider(mapped);
 }
 
+function parseDimensions(size) {
+  return String(size || "").split(/\s+x\s+/i).map(value => value.trim()).filter(Boolean);
+}
+
 function normalizedRows(result) {
   return result.doors.flatMap(door => door.components.map(component => ({
     side: String(door.side),
-    component: String(component["Raw Component Description"] || component["Component Description"]),
-    section: String(component.Section || ""),
+    componentId: String(component["Component ID"] || ""),
+    description: String(component["Raw Component Description"] || component["Component Description"] || ""),
     group: String(component["Component Group"] || ""),
+    section: String(component.Section || ""),
     quantity: String(component.Quantity || ""),
-    size: String(component.Size || "")
-  }))).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    dimensions: parseDimensions(component.Size)
+  })));
+}
+
+function rowsByIdentity(rows) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const key = [row.side, row.componentId, row.description, row.group, row.section].join("|");
+    const values = grouped.get(key) || [];
+    values.push(row);
+    grouped.set(key, values);
+  }
+  for (const values of grouped.values()) {
+    values.sort((a, b) => JSON.stringify([a.quantity, a.dimensions]).localeCompare(JSON.stringify([b.quantity, b.dimensions])));
+  }
+  return grouped;
 }
 
 export function compareResults(currentResult, shadowResult) {
   const current = normalizedRows(currentResult);
   const shadow = normalizedRows(shadowResult);
-  const length = Math.max(current.length, shadow.length);
+  const currentByKey = rowsByIdentity(current);
+  const shadowByKey = rowsByIdentity(shadow);
+  const keys = [...new Set([...currentByKey.keys(), ...shadowByKey.keys()])].sort();
   const differences = [];
-  for (let index = 0; index < length; index += 1) {
-    if (JSON.stringify(current[index]) !== JSON.stringify(shadow[index])) {
-      differences.push({ index, current: current[index] || null, shadow: shadow[index] || null });
+  for (const key of keys) {
+    const currentRows = currentByKey.get(key) || [];
+    const shadowRows = shadowByKey.get(key) || [];
+    const length = Math.max(currentRows.length, shadowRows.length);
+    for (let index = 0; index < length; index += 1) {
+      const currentRow = currentRows[index] || null;
+      const shadowRow = shadowRows[index] || null;
+      if (JSON.stringify(currentRow) === JSON.stringify(shadowRow)) continue;
+      const row = shadowRow || currentRow;
+      differences.push({
+        kind: currentRow ? (shadowRow ? "changed" : "missing-shadow") : "missing-current",
+        componentId: row.componentId,
+        section: row.section,
+        quantity: row.quantity,
+        dimensions: row.dimensions,
+        current: currentRow,
+        shadow: shadowRow
+      });
     }
   }
   return { matches: differences.length === 0, currentCount: current.length, shadowCount: shadow.length, differences };
@@ -155,15 +193,149 @@ export function compareResults(currentResult, shadowResult) {
 
 const quietContext = () => ({ log: { INFO() {}, WARN() {}, ERROR() {} } });
 
-export function runShadowValidation(snapshot) {
+const requiredModelFields = {
+  definitions: ["id", "sourceId", "name", "definitionType"],
+  productDefinitionComponents: ["id", "productDefinitionId", "sourceProductComponentId", "componentId", "group", "section", "side", "quantityRule", "measurement"],
+  components: ["Component ID", "Description"]
+};
+const emptyAllowedFields = new Set(["side"]);
+
+function validRequiredValue(field, value) {
+  return typeof value === "string" && (emptyAllowedFields.has(field) || value.trim() !== "");
+}
+
+function normalizeProposedModel(model) {
+  const objectRows = field => Array.isArray(model?.[field])
+    ? model[field].filter(item =>
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      requiredModelFields[field].every(required => Object.hasOwn(item, required) && validRequiredValue(required, item[required]))
+    )
+    : [];
+  return {
+    ...model,
+    definitions: objectRows("definitions"),
+    productDefinitionComponents: objectRows("productDefinitionComponents"),
+    components: objectRows("components")
+  };
+}
+
+function findUnmappableRules(model, rawModel) {
+  const missingFields = ["definitions", "productDefinitionComponents", "components"].filter(field => !Array.isArray(rawModel?.[field]));
+  const schemaFindings = [];
+  if (rawModel) {
+    for (const [collection, requiredFields] of Object.entries(requiredModelFields)) {
+      if (!Array.isArray(rawModel[collection])) continue;
+      rawModel[collection].forEach((item, index) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          schemaFindings.push({ code: "invalid-model-row", collection, index });
+          return;
+        }
+        for (const field of requiredFields) {
+          if (!Object.hasOwn(item, field) || item[field] === null || item[field] === undefined) {
+            schemaFindings.push({ code: "missing-required-field", collection, index, field });
+          } else if (!validRequiredValue(field, item[field])) {
+            schemaFindings.push({ code: "invalid-required-field", collection, index, field });
+          }
+        }
+      });
+    }
+  }
+  const componentIds = new Set(model.components.map(item => String(item["Component ID"])));
+  const definitionIds = new Set(model.definitions.map(item => item.id));
+  const descriptionCounts = new Map();
+  for (const component of model.components) {
+    const description = String(component.Description || "");
+    descriptionCounts.set(description, (descriptionCounts.get(description) || 0) + 1);
+  }
+  const findings = [...missingFields.map(field => ({ code: "missing-model-field", field })), ...schemaFindings];
+  findings.push(...model.productDefinitionComponents.flatMap(item => {
+    const findings = [];
+    if (!item.productDefinitionId || !definitionIds.has(item.productDefinitionId)) findings.push({ code: "missing-product-definition", specificationId: item.id, productDefinitionId: item.productDefinitionId || null });
+    if (!componentIds.has(item.componentId)) findings.push({ code: "missing-component", specificationId: item.id, componentId: item.componentId });
+    if (!item.quantityRule) findings.push({ code: "missing-quantity-rule", specificationId: item.id });
+    if (!item.measurement) findings.push({ code: "missing-measurement", specificationId: item.id });
+    return findings;
+  }));
+  for (const [description, count] of descriptionCounts) {
+    if (description && count > 1) findings.push({ code: "ambiguous-component-identity", description });
+  }
+  return findings;
+}
+
+function addComponentIdentity(result, components) {
+  const idsByDescription = new Map();
+  for (const component of components) {
+    const description = String(component.Description || "");
+    const ids = idsByDescription.get(description) || [];
+    ids.push(String(component["Component ID"]));
+    idsByDescription.set(description, ids);
+  }
+  const identified = cloneJsonValue(result);
+  for (const door of identified.doors) {
+    for (const component of door.components) {
+      const description = String(component["Raw Component Description"] || component["Component Description"] || "");
+      const ids = idsByDescription.get(description) || [];
+      component["Component ID"] = ids.length === 1 ? ids[0] : "";
+    }
+  }
+  return identified;
+}
+
+function findSnapshotProblems(snapshot) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    return [{ code: "invalid-snapshot" }];
+  }
+  const findings = ["doors", "products", "components", "productComponents"]
+    .filter(field => !Array.isArray(snapshot[field]))
+    .map(field => ({ code: "missing-snapshot-field", field }));
+  if (!snapshot.staticTables || typeof snapshot.staticTables !== "object" || Array.isArray(snapshot.staticTables)) {
+    findings.push({ code: "missing-snapshot-field", field: "staticTables" });
+  }
+  if (Array.isArray(snapshot.doors) && snapshot.doors.length === 0) {
+    findings.push({ code: "missing-snapshot-case" });
+  }
+  const requiredFields = {
+    doors: ["Door ID", "Type"],
+    products: ["Product ID"],
+    components: ["Component ID", "Description"],
+    productComponents: ["Product Component ID", "Product ID", "Component ID"]
+  };
+  for (const [collection, fields] of Object.entries(requiredFields)) {
+    if (!Array.isArray(snapshot[collection])) continue;
+    snapshot[collection].forEach((row, index) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) {
+        findings.push({ code: "invalid-snapshot-row", collection, index });
+        return;
+      }
+      for (const field of fields) {
+        if (!Object.hasOwn(row, field) || String(row[field] ?? "").trim() === "") {
+          findings.push({ code: "missing-snapshot-row-field", collection, index, field });
+        }
+      }
+    });
+  }
+  return findings;
+}
+
+export function runShadowValidation(snapshot, proposedModel) {
+  const snapshotProblems = findSnapshotProblems(snapshot);
+  if (snapshotProblems.length > 0) {
+    const rawModel = proposedModel !== undefined ? cloneJsonValue(proposedModel) : { definitions: [], productDefinitionComponents: [], components: [] };
+    const model = normalizeProposedModel(rawModel);
+    return { model, unmappableRules: [...snapshotProblems, ...findUnmappableRules(model, rawModel)], cases: [], allMatch: false };
+  }
   const currentProvider = createSnapshotProvider(snapshot);
-  const model = mapSnapshotToProposedModel(snapshot);
+  const rawModel = proposedModel !== undefined ? cloneJsonValue(proposedModel) : mapSnapshotToProposedModel(snapshot);
+  const model = normalizeProposedModel(rawModel);
+  const unmappableRules = findUnmappableRules(model, rawModel);
   const shadowProvider = createMappedProvider(snapshot, model);
   const cases = snapshot.doors.map(door => {
     const doorId = String(door["Door ID"]);
-    const currentResult = ExportDoorDataToJSON(quietContext(), { tables: snapshot.staticTables, provider: currentProvider }, doorId);
-    const shadowResult = ExportDoorDataToJSON(quietContext(), { tables: snapshot.staticTables, provider: shadowProvider }, doorId);
+    const currentResult = addComponentIdentity(ExportDoorDataToJSON(quietContext(), { tables: snapshot.staticTables, provider: currentProvider }, doorId), snapshot.components);
+    const shadowResult = addComponentIdentity(ExportDoorDataToJSON(quietContext(), { tables: snapshot.staticTables, provider: shadowProvider }, doorId), model.components);
     return { doorId, doorType: door.Type, currentResult, shadowResult, comparison: compareResults(currentResult, shadowResult) };
   });
-  return { model, cases, allMatch: cases.every(item => item.comparison.matches), generatedAt: new Date().toISOString() };
+  return { model, unmappableRules, cases, allMatch: unmappableRules.length === 0 && cases.every(item => item.comparison.matches) };
 }

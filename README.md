@@ -115,10 +115,35 @@ npm run shadow:door
 Choose other local fixture IDs or output locations with:
 
 ```bash
-node scripts/run-shadow-validation.js --doors=15681,15692 --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.json
+node scripts/run-shadow-validation.js --doors=15681,15692 --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
 ```
 
-The database and report are local ignored artifacts. They contain the source snapshot, proposed
+Replay an already sanitized snapshot instead of capturing the bundled CSV fixtures:
+
+```bash
+node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
+```
+
+Validate an independently prepared proposed model against that snapshot:
+
+```bash
+node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --model=path/to/proposed-model.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
+```
+
+The proposed-model JSON object requires three arrays: `definitions`,
+`productDefinitionComponents`, and `components`. Each definition needs `id`, `sourceId`, `name`, and
+`definitionType`. Each Product Definition Component needs `id`, `productDefinitionId`,
+`sourceProductComponentId`, `componentId`, `group`, `section`, `side`, `quantityRule`, and
+`measurement`. Invalid or missing references are reported as `INVALID` and produce a non-zero exit.
+The runner uses `python3` on Unix and `py -3` on Windows. Set the `PYTHON` environment variable to an
+explicit Python 3 executable when neither launcher is available.
+
+The text report lists each Door case, baseline/shadow component counts, component-level differences,
+and rules that could not be mapped. Review any `DIFF`, `INVALID`, or unmappable rule before accepting a proposed
+definition. A clean run reports `MATCH` for every case and `Unmappable rules: none`; this is validation
+evidence only and does not change the existing Node.js engine's authority.
+
+The database and report are local ignored artifacts. The database contains the source snapshot, proposed
 definitions, current and shadow results, and explicit comparison rows. Never place credentials,
 unsanitized CRM exports, or customer data in committed fixtures. The harness performs no CRM
 writes and does not decide when child Product Definitions are permitted; that remains an open
