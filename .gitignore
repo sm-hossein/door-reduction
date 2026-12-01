@@ -13,6 +13,11 @@ Thumbs.db
 *.mdb
 *.accdb
 /tmp_pdf_extract/
+/.shadow/
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
 
 # Generated documentation
 /docs/clearance-algorithm-explanation.pdf
