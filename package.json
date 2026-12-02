@@ -9,7 +9,8 @@
     "test": "node --test",
     "shadow:door": "node scripts/run-shadow-validation.js",
     "corpus:door": "node scripts/generate-real-door-corpus.js",
-    "corpus:door:verify": "node scripts/verify-real-door-corpus.js"
+    "corpus:door:verify": "node scripts/verify-real-door-corpus.js",
+    "corpus:door:model": "node scripts/validate-real-door-model.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
