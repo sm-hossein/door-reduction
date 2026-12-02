@@ -10,8 +10,8 @@ from pathlib import Path
 
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, all_match INTEGER NOT NULL, snapshot_json TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS product_definitions (run_id INTEGER NOT NULL, definition_id TEXT NOT NULL, source_id TEXT NOT NULL, name TEXT NOT NULL, definition_type TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, all_match INTEGER NOT NULL, snapshot_json TEXT NOT NULL, run_kind TEXT NOT NULL DEFAULT 'validation');
+CREATE TABLE IF NOT EXISTS product_definitions (run_id INTEGER NOT NULL, definition_id TEXT NOT NULL, source_id TEXT NOT NULL, name TEXT NOT NULL, definition_type TEXT NOT NULL, description TEXT, product_type TEXT, default_lock TEXT, glass_type TEXT, rating TEXT, record_status TEXT);
 CREATE TABLE IF NOT EXISTS product_definition_positions (run_id INTEGER NOT NULL, position_id TEXT NOT NULL, parent_definition_id TEXT NOT NULL, child_definition_id TEXT NOT NULL, position_name TEXT NOT NULL, role_name TEXT NOT NULL, sequence_number INTEGER NOT NULL, quantity INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS product_definition_components (run_id INTEGER NOT NULL, specification_id TEXT NOT NULL, definition_id TEXT, component_id TEXT NOT NULL, group_name TEXT, section_name TEXT, side TEXT, quantity_rule TEXT, measurement TEXT);
 CREATE TABLE IF NOT EXISTS proposed_components (run_id INTEGER NOT NULL, component_id TEXT NOT NULL, component_json TEXT NOT NULL);
@@ -27,6 +27,13 @@ def save(database: Path, payload: dict) -> int:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definition_components)")}
         if "measurement" not in columns:
             connection.execute("ALTER TABLE product_definition_components ADD COLUMN measurement TEXT")
+        run_columns = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
+        if "run_kind" not in run_columns:
+            connection.execute("ALTER TABLE runs ADD COLUMN run_kind TEXT NOT NULL DEFAULT 'validation'")
+        definition_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definitions)")}
+        for name in ("description", "product_type", "default_lock", "glass_type", "rating", "record_status"):
+            if name not in definition_columns:
+                connection.execute(f"ALTER TABLE product_definitions ADD COLUMN {name} TEXT")
         cursor = connection.execute(
             "INSERT INTO runs(created_at, all_match, snapshot_json) VALUES (?, ?, ?)",
             (payload.get("generatedAt", payload["snapshot"]["capturedAt"]), int(payload["allMatch"]), json.dumps(payload["snapshot"], sort_keys=True)),
@@ -34,7 +41,7 @@ def save(database: Path, payload: dict) -> int:
         run_id = int(cursor.lastrowid)
         for item in payload["model"]["definitions"]:
             connection.execute(
-                "INSERT INTO product_definitions VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO product_definitions(run_id, definition_id, source_id, name, definition_type) VALUES (?, ?, ?, ?, ?)",
                 (run_id, item["id"], item["sourceId"], item["name"], item["definitionType"]),
             )
         for item in payload["model"]["productDefinitionPositions"]:

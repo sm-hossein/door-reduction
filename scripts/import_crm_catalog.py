@@ -1,0 +1,124 @@
+"""Import a read-only Zoho CRM Door catalog export into the local explorer database."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from shadow_store import SCHEMA
+
+
+DEFINITION_COLUMNS = (
+    "description", "product_type", "default_lock", "glass_type", "rating", "record_status"
+)
+
+
+def ensure_schema(connection: sqlite3.Connection) -> None:
+    connection.executescript(SCHEMA)
+    run_columns = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
+    if "run_kind" not in run_columns:
+        connection.execute("ALTER TABLE runs ADD COLUMN run_kind TEXT NOT NULL DEFAULT 'validation'")
+    definition_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definitions)")}
+    for name in DEFINITION_COLUMNS:
+        if name not in definition_columns:
+            connection.execute(f"ALTER TABLE product_definitions ADD COLUMN {name} TEXT")
+    component_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definition_components)")}
+    if "measurement" not in component_columns:
+        connection.execute("ALTER TABLE product_definition_components ADD COLUMN measurement TEXT")
+
+
+def value(record: dict, key: str) -> str:
+    raw = record.get(key)
+    if raw is None:
+        return ""
+    if isinstance(raw, dict):
+        raw = raw.get("name", raw.get("id", ""))
+    return str(raw).strip()
+
+
+def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
+    definitions = payload.get("productDefinitions", [])
+    specifications = payload.get("productDefinitionComponents", [])
+    components = payload.get("components", [])
+    definition_by_crm_id = {value(item, "id"): f"product:{value(item, 'Name')}" for item in definitions}
+    component_by_crm_id = {
+        value(item, "id"): value(item, "Component_ID") or value(item, "id") for item in components
+    }
+
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(database) as connection:
+        ensure_schema(connection)
+        cursor = connection.execute(
+            "INSERT INTO runs(created_at, all_match, snapshot_json, run_kind) VALUES (?, 1, ?, 'crm-catalog')",
+            (datetime.now(timezone.utc).isoformat(), json.dumps({"source": "Zoho CRM read-only export"})),
+        )
+        run_id = int(cursor.lastrowid)
+        for item in definitions:
+            connection.execute(
+                """
+                INSERT INTO product_definitions(
+                    run_id, definition_id, source_id, name, definition_type,
+                    description, product_type, default_lock, glass_type, rating, record_status
+                ) VALUES (?, ?, ?, ?, 'unit', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, definition_by_crm_id[value(item, "id")], value(item, "id"), value(item, "Name"),
+                    value(item, "Description"), value(item, "Product_Type"), value(item, "Default_Lock"),
+                    value(item, "Glass_Type"), value(item, "Rating"), value(item, "Record_Status__s"),
+                ),
+            )
+        for item in components:
+            component_id = component_by_crm_id[value(item, "id")]
+            normalized = {
+                "Component ID": component_id, "CRM Record ID": value(item, "id"),
+                "Name": value(item, "Name"), "Description": value(item, "Description"),
+                "Group": value(item, "Group"), "Category": value(item, "Category"),
+            }
+            connection.execute(
+                "INSERT INTO proposed_components VALUES (?, ?, ?)",
+                (run_id, component_id, json.dumps(normalized, sort_keys=True)),
+            )
+        imported_specifications = 0
+        for item in specifications:
+            definition_lookup = item.get("Product_Definition") or {}
+            definition_id = definition_by_crm_id.get(value(definition_lookup, "id"))
+            component_lookup = item.get("Component") or {}
+            crm_component_id = value(component_lookup, "id")
+            component_id = component_by_crm_id.get(crm_component_id, crm_component_id)
+            if not component_id:
+                continue
+            connection.execute(
+                """
+                INSERT INTO product_definition_components(
+                    run_id, specification_id, definition_id, component_id,
+                    group_name, section_name, side, quantity_rule, measurement
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, value(item, "id"), definition_id, component_id, value(item, "Group"),
+                    value(item, "Section"), value(item, "Side"), value(item, "Quantity"),
+                    value(item, "Measurement"),
+                ),
+            )
+            imported_specifications += 1
+    return run_id, {
+        "productDefinitions": len(definitions),
+        "productDefinitionComponents": imported_specifications,
+        "components": len(components),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--database", required=True, type=Path)
+    args = parser.parse_args()
+    run_id, counts = import_catalog(args.database, json.loads(args.input.read_text(encoding="utf-8")))
+    print(json.dumps({"runId": run_id, **counts}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

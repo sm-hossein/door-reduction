@@ -166,6 +166,18 @@ After creating the local database with `npm run shadow:door`, start the read-onl
 npm run explorer:door
 ```
 
+To replace the sample-only view with a read-only Door catalog exported from Zoho CRM, save the
+export as `.shadow/crm-door-catalog.json` and run:
+
+```bash
+npm run explorer:import
+npm run explorer:door
+```
+
+The import expects `productDefinitions`, `productDefinitionComponents`, and `components` arrays.
+It appends a `crm-catalog` run and never writes to Zoho CRM. The `.shadow` directory remains local
+and Git-ignored so the CRM export and generated SQLite database cannot be committed accidentally.
+
 Open the printed local URL. The explorer presents Product Definitions, Product Definition
 Positions, Product Definition Components, Components, and validation runs through module-style
 list and record views. Product Definition records include related positions and components. The

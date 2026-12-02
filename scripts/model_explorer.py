@@ -47,7 +47,8 @@ class ExplorerStore:
             value = f"%{search}%"
             if module == "product-definitions":
                 return rows(connection, """
-                    SELECT definition_id AS id, source_id, name, definition_type
+                    SELECT definition_id AS id, source_id, name, definition_type,
+                           description, product_type, default_lock, glass_type, rating, record_status
                     FROM product_definitions
                     WHERE run_id = ? AND (definition_id LIKE ? OR source_id LIKE ? OR name LIKE ? OR definition_type LIKE ?)
                     ORDER BY name, definition_id
@@ -80,7 +81,7 @@ class ExplorerStore:
                 return [{"id": item["id"], **json.loads(item["component_json"])} for item in records]
             if module == "validation-runs":
                 return rows(connection, """
-                    SELECT id, created_at, all_match
+                    SELECT id, created_at, all_match, run_kind
                     FROM runs
                     WHERE CAST(id AS TEXT) LIKE ? OR created_at LIKE ?
                     ORDER BY id DESC
@@ -93,7 +94,8 @@ class ExplorerStore:
             related: dict[str, list[dict]] = {}
             if module == "product-definitions":
                 record = connection.execute("""
-                    SELECT definition_id AS id, source_id, name, definition_type
+                    SELECT definition_id AS id, source_id, name, definition_type,
+                           description, product_type, default_lock, glass_type, rating, record_status
                     FROM product_definitions WHERE run_id = ? AND definition_id = ?
                 """, (run_id, record_id)).fetchone()
                 related["positions"] = rows(connection, """
@@ -139,7 +141,7 @@ class ExplorerStore:
                 """, (run_id, record_id))
             elif module == "validation-runs":
                 record = connection.execute("""
-                    SELECT id, created_at, all_match FROM runs WHERE id = ?
+                    SELECT id, created_at, all_match, run_kind FROM runs WHERE id = ?
                 """, (record_id,)).fetchone()
                 related["comparisons"] = rows(connection, """
                     SELECT door_id AS id, door_type, matches, current_count, shadow_count, differences_json
