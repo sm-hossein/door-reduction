@@ -105,6 +105,11 @@ provider, calculates a baseline, maps the records into proposed Product Definiti
 Definition Components, adapts that model back through the same calculator boundary, and compares
 component identity, group, section, quantity, and size.
 
+Door's CRM migration to Product Definitions and Product Definition Components was already
+completed. Here, "proposed" refers to a local mapping supplied for comparison; the harness does not
+introduce a new Door business schema. It validates local snapshots and adapters around the same
+Node.js calculation engine rather than implementing an independent replacement engine.
+
 Python 3 is required only for its standard-library SQLite support. Run the default sanitized local
 single-door and French-door examples with:
 

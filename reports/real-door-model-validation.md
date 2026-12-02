@@ -36,6 +36,10 @@ The current source row at Product Component index 697 is Product Component `3233
 
 ## Interpretation
 
+The Door migration to CRM Product Definitions and Product Definition Components was already
+completed. This validation does not propose another Door schema migration. The "mapped model" in
+this report is a local, read-only snapshot and adapter for the existing definition structure.
+
 The shadow model maps Product Definitions and Product Definition Components back through the same authoritative Node.js calculator boundary. A MATCH demonstrates that the mapped data model preserves component identity, group, section, quantity, and dimensions for this corpus. It is not evidence that an independent replacement calculation engine agrees with Node.js.
 
 ## Reproduction
