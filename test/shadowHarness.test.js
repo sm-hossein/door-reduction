@@ -20,9 +20,66 @@ test("single and French snapshots map and calculate without changing results", (
   assert.deepEqual(validation.cases.map(item => item.doorType), ["Single", "French"]);
   assert.equal(validation.allMatch, true);
   assert.ok(validation.cases.every(item => item.comparison.currentCount > 0));
-  assert.ok(validation.model.definitions.some(item => item.id === "opening:French"));
-  assert.deepEqual(validation.model.openQuestions, ["Criteria for permitting child Product Definitions"]);
+  assert.ok(validation.model.definitions.some(item => item.id === "assembly:French:F204:none"));
+  assert.equal(validation.model.productDefinitionPositions.length, 2);
+  assert.deepEqual(validation.model.openQuestions, []);
   assert.deepEqual(validation.unmappableRules, []);
+});
+
+test("a multi-sided Door maps to an assembly parent with positioned product definitions", () => {
+  const snapshot = captureSnapshot(createCsvDataProvider(), ["15691"]);
+
+  const model = mapSnapshotToProposedModel(snapshot);
+
+  assert.ok(model.definitions.some(item => item.id === "assembly:Patio:S101:Tube-S" && item.definitionType === "Assembly"));
+  assert.deepEqual(
+    model.productDefinitionPositions,
+    [
+      {
+        id: "position:assembly:Patio:S101:Tube-S:side:1",
+        parentProductDefinitionId: "assembly:Patio:S101:Tube-S",
+        childProductDefinitionId: "product:S101",
+        position: "Side 1",
+        role: "DoorSide",
+        sequence: 1,
+        quantity: 1
+      },
+      {
+        id: "position:assembly:Patio:S101:Tube-S:side:2",
+        parentProductDefinitionId: "assembly:Patio:S101:Tube-S",
+        childProductDefinitionId: "product:S101",
+        position: "Side 2",
+        role: "DoorSide",
+        sequence: 2,
+        quantity: 1
+      },
+      {
+        id: "position:assembly:Patio:S101:Tube-S:side:3",
+        parentProductDefinitionId: "assembly:Patio:S101:Tube-S",
+        childProductDefinitionId: "product:Tube-S",
+        position: "Side 3",
+        role: "DoorSide",
+        sequence: 3,
+        quantity: 1
+      }
+    ]
+  );
+  assert.ok(model.definitions.some(item => item.id === "product:S101" && item.definitionType === "Product"));
+  assert.ok(model.definitions.some(item => item.id === "product:Tube-S" && item.definitionType === "Product"));
+  assert.ok(model.productDefinitionComponents
+    .filter(item => item.sourceProductId === "Patio")
+    .every(item => item.productDefinitionId === "assembly:Patio:S101:Tube-S"));
+});
+
+test("validation rejects a Product Definition Position whose child does not exist", () => {
+  const snapshot = captureSnapshot(createCsvDataProvider(), ["15692"]);
+  const model = mapSnapshotToProposedModel(snapshot);
+  model.productDefinitionPositions[0].childProductDefinitionId = "product:missing";
+
+  const validation = runShadowValidation(snapshot, model);
+
+  assert.equal(validation.allMatch, false);
+  assert.ok(validation.unmappableRules.some(item => item.code === "missing-child-product-definition"));
 });
 
 test("comparison matches rows by component identity instead of array position", () => {
@@ -237,7 +294,7 @@ test("readable report shows current and shadow values for changes", () => {
 });
 
 test("local SQLite store persists definitions, results, and comparisons", () => {
-  const snapshot = captureSnapshot(createCsvDataProvider(), ["15681"]);
+  const snapshot = captureSnapshot(createCsvDataProvider(), ["15692"]);
   const validation = runShadowValidation(snapshot);
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "door-shadow-"));
   const database = path.join(directory, "shadow.sqlite");
@@ -254,4 +311,7 @@ test("local SQLite store persists definitions, results, and comparisons", () => 
   const componentQuery = spawnSync(pythonCommand, [...pythonArgs, "-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from proposed_components').fetchone()[0])", database], { encoding: "utf8" });
   assert.equal(componentQuery.status, 0, componentQuery.stderr);
   assert.ok(Number(componentQuery.stdout.trim()) > 0);
+  const positionQuery = spawnSync(pythonCommand, [...pythonArgs, "-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from product_definition_positions').fetchone()[0])", database], { encoding: "utf8" });
+  assert.equal(positionQuery.status, 0, positionQuery.stderr);
+  assert.equal(positionQuery.stdout.trim(), "2");
 });

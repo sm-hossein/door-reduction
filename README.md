@@ -135,9 +135,13 @@ Validate an independently prepared proposed model against that snapshot:
 node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --model=path/to/proposed-model.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
 ```
 
-The proposed-model JSON object requires three arrays: `definitions`,
+The proposed-model JSON object requires four arrays: `definitions`, `productDefinitionPositions`,
 `productDefinitionComponents`, and `components`. Each definition needs `id`, `sourceId`, `name`, and
-`definitionType`. Each Product Definition Component needs `id`, `productDefinitionId`,
+`definitionType`. A multi-sided Door uses an assembly Product Definition as the parent and ordered
+Product Definition Positions that reference its existing primary or secondary Product Definition
+for each side. Each position needs `id`,
+`parentProductDefinitionId`, `childProductDefinitionId`, `position`, `role`, `sequence`, and
+`quantity`. Each Product Definition Component needs `id`, `productDefinitionId`,
 `sourceProductComponentId`, `componentId`, `group`, `section`, `side`, `quantityRule`, and
 `measurement`. Invalid or missing references are reported as `INVALID` and produce a non-zero exit.
 The runner uses `python3` on Unix and `py -3` on Windows. Set the `PYTHON` environment variable to an
@@ -151,8 +155,8 @@ evidence only and does not change the existing Node.js engine's authority.
 The database and report are local ignored artifacts. The database contains the source snapshot, proposed
 definitions, current and shadow results, and explicit comparison rows. Never place credentials,
 unsanitized CRM exports, or customer data in committed fixtures. The harness performs no CRM
-writes and does not decide when child Product Definitions are permitted; that remains an open
-product question. The existing Node.js result remains authoritative during validation.
+writes. Multi-sided Door composition is local model structure only; the existing Node.js result
+remains authoritative during validation.
 
 ## Project structure
 

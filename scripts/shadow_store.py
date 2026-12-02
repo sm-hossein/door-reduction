@@ -12,6 +12,7 @@ from pathlib import Path
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, all_match INTEGER NOT NULL, snapshot_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS product_definitions (run_id INTEGER NOT NULL, definition_id TEXT NOT NULL, source_id TEXT NOT NULL, name TEXT NOT NULL, definition_type TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS product_definition_positions (run_id INTEGER NOT NULL, position_id TEXT NOT NULL, parent_definition_id TEXT NOT NULL, child_definition_id TEXT NOT NULL, position_name TEXT NOT NULL, role_name TEXT NOT NULL, sequence_number INTEGER NOT NULL, quantity INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS product_definition_components (run_id INTEGER NOT NULL, specification_id TEXT NOT NULL, definition_id TEXT, component_id TEXT NOT NULL, group_name TEXT, section_name TEXT, side TEXT, quantity_rule TEXT, measurement TEXT);
 CREATE TABLE IF NOT EXISTS proposed_components (run_id INTEGER NOT NULL, component_id TEXT NOT NULL, component_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS results (run_id INTEGER NOT NULL, door_id TEXT NOT NULL, result_kind TEXT NOT NULL, result_json TEXT NOT NULL);
@@ -35,6 +36,11 @@ def save(database: Path, payload: dict) -> int:
             connection.execute(
                 "INSERT INTO product_definitions VALUES (?, ?, ?, ?, ?)",
                 (run_id, item["id"], item["sourceId"], item["name"], item["definitionType"]),
+            )
+        for item in payload["model"]["productDefinitionPositions"]:
+            connection.execute(
+                "INSERT INTO product_definition_positions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, item["id"], item["parentProductDefinitionId"], item["childProductDefinitionId"], item["position"], item["role"], item["sequence"], item["quantity"]),
             )
         for item in payload["model"]["productDefinitionComponents"]:
             connection.execute(
