@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "shadow:door": "node scripts/run-shadow-validation.js",
+    "explorer:door": "python scripts/model_explorer.py --database .shadow/door-shadow.sqlite",
     "corpus:door": "node scripts/generate-real-door-corpus.js",
     "corpus:door:verify": "node scripts/verify-real-door-corpus.js",
     "corpus:door:model": "node scripts/validate-real-door-model.js"

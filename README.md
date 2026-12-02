@@ -158,6 +158,25 @@ unsanitized CRM exports, or customer data in committed fixtures. The harness per
 writes. Multi-sided Door composition is local model structure only; the existing Node.js result
 remains authoritative during validation.
 
+### Local model explorer
+
+After creating the local database with `npm run shadow:door`, start the read-only model explorer:
+
+```bash
+npm run explorer:door
+```
+
+Open the printed local URL. The explorer presents Product Definitions, Product Definition
+Positions, Product Definition Components, Components, and validation runs through module-style
+list and record views. Product Definition records include related positions and components. The
+server binds to `127.0.0.1`, opens SQLite in read-only mode, and provides no editing operations.
+
+On Unix, or when the Windows Python launcher is unavailable, run:
+
+```bash
+python3 scripts/model_explorer.py --database .shadow/door-shadow.sqlite
+```
+
 ## Project structure
 
 | Path | Description |

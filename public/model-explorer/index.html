@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reduction Model Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Local validation workspace</p>
+        <h1>Reduction Model Explorer</h1>
+      </div>
+      <span class="read-only">Read only</span>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <p class="sidebar-label">Modules</p>
+        <nav id="module-nav" aria-label="Model modules"></nav>
+      </aside>
+      <main id="app" tabindex="-1">
+        <div class="loading">Loading model…</div>
+      </main>
+    </div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
