@@ -8,8 +8,8 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "shadow:door": "node scripts/run-shadow-validation.js",
-    "corpus:door": "node scripts/generate-synthetic-door-corpus.js",
-    "corpus:door:verify": "node scripts/verify-synthetic-door-corpus.js"
+    "corpus:door": "node scripts/generate-real-door-corpus.js",
+    "corpus:door:verify": "node scripts/verify-real-door-corpus.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
