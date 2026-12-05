@@ -57,6 +57,8 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
         )
         run_id = int(cursor.lastrowid)
         for item in definitions:
+            parent_id = definition_by_crm_id[value(item, "id")]
+            parent_name = value(item, "Name")
             connection.execute(
                 """
                 INSERT INTO product_definitions(
@@ -65,11 +67,33 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
                 ) VALUES (?, ?, ?, ?, 'unit', ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    run_id, definition_by_crm_id[value(item, "id")], value(item, "id"), value(item, "Name"),
+                    run_id, parent_id, value(item, "id"), parent_name,
                     value(item, "Description"), value(item, "Product_Type"), value(item, "Default_Lock"),
                     value(item, "Glass_Type"), value(item, "Rating"), value(item, "Record_Status__s"),
                 ),
             )
+            for side_number in range(1, 4):
+                child_id = f"{parent_id}:side:{side_number}"
+                connection.execute(
+                    """
+                    INSERT INTO product_definitions(
+                        run_id, definition_id, source_id, name, definition_type,
+                        description, product_type, default_lock, glass_type, rating, record_status
+                    ) VALUES (?, ?, ?, ?, 'side', ?, ?, '', '', '', ?)
+                    """,
+                    (
+                        run_id, child_id, f"{value(item, 'id')}:side:{side_number}",
+                        f"{parent_name} / Side {side_number}", f"Side {side_number} of {parent_name}",
+                        value(item, "Product_Type"), value(item, "Record_Status__s"),
+                    ),
+                )
+                connection.execute(
+                    "INSERT INTO product_definition_positions VALUES (?, ?, ?, ?, ?, 'Door Side', ?, 1)",
+                    (
+                        run_id, f"position:{parent_id}:side:{side_number}", parent_id, child_id,
+                        f"Side {side_number}", side_number,
+                    ),
+                )
         for item in components:
             component_id = component_by_crm_id[value(item, "id")]
             normalized = {
@@ -106,6 +130,8 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
             imported_specifications += 1
     return run_id, {
         "productDefinitions": len(definitions),
+        "productDefinitionChildren": len(definitions) * 3,
+        "productDefinitionPositions": len(definitions) * 3,
         "productDefinitionComponents": imported_specifications,
         "components": len(components),
     }
