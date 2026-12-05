@@ -114,20 +114,25 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
             component_id = component_by_crm_id.get(crm_component_id, crm_component_id)
             if not component_id:
                 continue
-            connection.execute(
-                """
-                INSERT INTO product_definition_components(
-                    run_id, specification_id, definition_id, component_id,
-                    group_name, section_name, side, quantity_rule, measurement
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id, value(item, "id"), definition_id, component_id, value(item, "Group"),
-                    value(item, "Section"), value(item, "Side"), value(item, "Quantity"),
-                    value(item, "Measurement"),
-                ),
+            targets = (
+                [(f"{definition_id}:side:{side_number}", f":side:{side_number}") for side_number in range(1, 4)]
+                if definition_id else [(None, "")]
             )
-            imported_specifications += 1
+            for target_definition_id, id_suffix in targets:
+                connection.execute(
+                    """
+                    INSERT INTO product_definition_components(
+                        run_id, specification_id, definition_id, component_id,
+                        group_name, section_name, side, quantity_rule, measurement
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id, f"{value(item, 'id')}{id_suffix}", target_definition_id, component_id,
+                        value(item, "Group"), value(item, "Section"), value(item, "Side"),
+                        value(item, "Quantity"), value(item, "Measurement"),
+                    ),
+                )
+                imported_specifications += 1
     return run_id, {
         "productDefinitions": len(definitions),
         "productDefinitionChildren": len(definitions) * 3,
