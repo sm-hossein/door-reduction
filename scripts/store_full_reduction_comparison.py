@@ -105,7 +105,6 @@ def main() -> None:
             "matches": counts.get("MATCH", 0),
             "mismatches": counts.get("MISMATCH", 0),
             "errors": sum(value for key, value in counts.items() if "ERROR" in key),
-            "outOfScope": counts.get("OUT_OF_SCOPE", 0),
             "verdicts": counts,
             "examples": examples,
         }

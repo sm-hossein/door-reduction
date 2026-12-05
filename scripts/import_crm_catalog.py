@@ -86,11 +86,19 @@ def node_csv_rows(path: Path) -> list[dict]:
 def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict:
     payload = {key: list(items) if isinstance(items, list) else items for key, items in payload.items()}
     existing_names = {value(item, "Name") for item in payload.get("productDefinitions", [])}
+    product_rows = csv_rows(data_dir / "Product.csv")
+    product_by_name = {value(item, "Product ID"): item for item in product_rows}
+    door_rows = csv_rows(data_dir / "Door.csv")
     secondary_names = {
-        value(item, "Secondary Product ID") for item in csv_rows(data_dir / "Door.csv")
+        value(item, "Secondary Product ID") for item in door_rows
         if value(item, "Secondary Product ID")
-    } - existing_names
-    products = [item for item in csv_rows(data_dir / "Product.csv") if value(item, "Product ID") in secondary_names]
+    }
+    gate_names = {
+        value(item, "Product ID") for item in door_rows
+        if value(product_by_name.get(value(item, "Product ID"), {}), "Product Type") == "Gate"
+    }
+    required_names = (secondary_names | gate_names) - existing_names
+    products = [item for item in product_rows if value(item, "Product ID") in required_names]
     synthetic_ids = {value(item, "Product ID"): f"legacy-product:{value(item, 'Product ID')}" for item in products}
     payload["productDefinitions"].extend({
         "id": synthetic_ids[value(item, "Product ID")],
