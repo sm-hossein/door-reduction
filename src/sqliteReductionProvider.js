@@ -8,7 +8,7 @@ function loadCatalog(database) {
     ...pythonArgs,
     "scripts/export_sqlite_reduction_catalog.py",
     "--database", database
-  ], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  ], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
   if (result.status !== 0) {
     throw new Error(result.error?.message || result.stderr.trim() || `Unable to read local reduction catalog (${result.status})`);
   }
@@ -41,8 +41,9 @@ function specificationRow(specification, productId) {
   };
 }
 
-export function createSqliteReductionProvider(baseProvider, database = ".shadow/door-shadow.sqlite") {
+export function createSqliteReductionProvider(database = ".shadow/door-shadow.sqlite") {
   const catalog = loadCatalog(database);
+  const doorsById = new Map(catalog.doors.map(item => [String(item["Door ID"]), item]));
   const definitionsById = new Map(catalog.definitions.map(item => [item.definition_id, item]));
   const parentsByProductId = new Map(
     catalog.definitions
@@ -56,8 +57,12 @@ export function createSqliteReductionProvider(baseProvider, database = ".shadow/
     positionsByParent.set(position.parent_definition_id, positions);
   }
   const specificationsByDefinition = new Map();
+  const openingSpecifications = [];
   for (const specification of catalog.productDefinitionComponents) {
-    if (!specification.definition_id) continue;
+    if (!specification.definition_id) {
+      openingSpecifications.push(specification);
+      continue;
+    }
     const specifications = specificationsByDefinition.get(specification.definition_id) || [];
     specifications.push(specification);
     specificationsByDefinition.set(specification.definition_id, specifications);
@@ -80,19 +85,25 @@ export function createSqliteReductionProvider(baseProvider, database = ".shadow/
   };
 
   return {
-    ...baseProvider,
+    getStaticTables: () => catalog.staticTables,
+    getTables: () => catalog.staticTables,
+    getDoorById: doorId => doorsById.get(String(doorId)) || null,
+    getDoorByJobNumber: jobNumber => catalog.doors.find(
+      item => String(item["Job Number"]) === String(jobNumber)
+    ) || null,
+    getAllDoors: () => catalog.doors,
     getProductById(productId) {
       const parent = parentsByProductId.get(String(productId));
-      return productRow(parent, productId) || baseProvider.getProductById(productId);
+      return productRow(parent, productId);
     },
     getProductForSide(productId, side) {
       const child = sideDefinition(productId, side);
       const parent = parentsByProductId.get(String(productId));
-      return (child && productRow(parent, productId)) || baseProvider.getProductById(productId);
+      return child ? productRow(parent, productId) : null;
     },
     getProductComponentsByProductId(productId) {
       const parent = parentsByProductId.get(String(productId));
-      if (!parent) return baseProvider.getProductComponentsByProductId(productId);
+      if (!parent) return [];
       return (positionsByParent.get(parent.definition_id) || []).flatMap(position =>
         (specificationsByDefinition.get(position.child_definition_id) || [])
           .map(item => specificationRow(item, productId))
@@ -100,17 +111,18 @@ export function createSqliteReductionProvider(baseProvider, database = ".shadow/
     },
     getProductComponentsForSide(productId, side) {
       const specifications = sideSpecifications(productId, side);
-      return specifications.length
-        ? specifications.map(item => specificationRow(item, productId))
-        : baseProvider.getProductComponentsByProductId(productId);
+      return specifications.map(item => specificationRow(item, productId));
+    },
+    getProductComponentsByDoorType(doorType) {
+      return openingSpecifications
+        .filter(item => String(item.source_product_id) === String(doorType))
+        .map(item => specificationRow(item, doorType));
     },
     getComponentById(componentId) {
-      return componentsById.get(String(componentId)) || baseProvider.getComponentById(componentId);
+      return componentsById.get(String(componentId)) || null;
     },
     getComponentsByIds(componentIds) {
-      return (componentIds || []).map(componentId =>
-        componentsById.get(String(componentId)) || baseProvider.getComponentById(componentId)
-      ).filter(Boolean);
+      return (componentIds || []).map(componentId => componentsById.get(String(componentId))).filter(Boolean);
     },
     hasLocalProductDefinition(productId) {
       return parentsByProductId.has(String(productId));

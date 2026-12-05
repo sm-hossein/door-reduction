@@ -8,7 +8,7 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "shadow:door": "node scripts/run-shadow-validation.js",
-    "explorer:import": "python scripts/import_crm_catalog.py --input .shadow/crm-door-catalog.json --database .shadow/door-shadow.sqlite --legacy-data-dir data",
+    "explorer:import": "python scripts/import_crm_catalog.py --input .shadow/crm-door-catalog.json --database .shadow/door-shadow.sqlite --legacy-data-dir data --static-table-dir src",
     "explorer:door": "python scripts/model_explorer.py --database .shadow/door-shadow.sqlite",
     "reduction:sqlite:validate": "node scripts/validate-sqlite-reduction-provider.js",
     "corpus:door": "node scripts/generate-real-door-corpus.js",

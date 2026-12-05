@@ -27,6 +27,15 @@ def export_catalog(database: Path) -> dict:
         specifications = rows(
             connection, "SELECT * FROM product_definition_components WHERE run_id = ?", (run_id,)
         )
+        doors = [json.loads(item["door_json"]) for item in rows(
+            connection, "SELECT door_json FROM reduction_inputs WHERE run_id = ?", (run_id,)
+        )]
+        static_tables: dict[str, list[dict]] = {}
+        for item in rows(connection, """
+            SELECT table_name, row_json FROM reduction_static_tables
+            WHERE run_id = ? ORDER BY table_name, row_index
+        """, (run_id,)):
+            static_tables.setdefault(item["table_name"], []).append(json.loads(item["row_json"]))
         components = [
             json.loads(item["component_json"])
             for item in rows(connection, "SELECT component_json FROM proposed_components WHERE run_id = ?", (run_id,))
@@ -37,6 +46,8 @@ def export_catalog(database: Path) -> dict:
         "positions": positions,
         "productDefinitionComponents": specifications,
         "components": components,
+        "doors": doors,
+        "staticTables": static_tables,
     }
 
 

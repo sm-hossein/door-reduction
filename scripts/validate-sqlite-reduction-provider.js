@@ -6,8 +6,9 @@ import { createSqliteReductionProvider } from "../src/sqliteReductionProvider.js
 
 const quietContext = () => ({ log: { INFO() {}, WARNING() {}, ERROR() {} } });
 const baseProvider = createCsvDataProvider();
-const sqliteProvider = createSqliteReductionProvider(baseProvider);
-const tables = baseProvider.getStaticTables();
+const sqliteProvider = createSqliteReductionProvider();
+const baselineTables = baseProvider.getStaticTables();
+const sqliteTables = sqliteProvider.getStaticTables();
 const comparable = result => {
   const copy = JSON.parse(JSON.stringify(result));
   for (const door of copy.doors || []) delete door.raw.ProductZohoRecordId;
@@ -15,8 +16,8 @@ const comparable = result => {
 };
 
 for (const doorId of ["15681", "15692", "15691"]) {
-  const current = ExportDoorDataToJSON(quietContext(), { tables, provider: baseProvider }, doorId);
-  const local = ExportDoorDataToJSON(quietContext(), { tables, provider: sqliteProvider }, doorId);
+  const current = ExportDoorDataToJSON(quietContext(), { tables: baselineTables, provider: baseProvider }, doorId);
+  const local = ExportDoorDataToJSON(quietContext(), { tables: sqliteTables, provider: sqliteProvider }, doorId);
   assert.deepEqual(comparable(local), comparable(current), `Local composed model differs for Door ${doorId}`);
   console.log(`MATCH Door ${doorId}`);
 }

@@ -29,6 +29,29 @@ def ensure_schema(connection: sqlite3.Connection) -> None:
     component_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definition_components)")}
     if "measurement" not in component_columns:
         connection.execute("ALTER TABLE product_definition_components ADD COLUMN measurement TEXT")
+    if "source_product_id" not in component_columns:
+        connection.execute("ALTER TABLE product_definition_components ADD COLUMN source_product_id TEXT")
+
+
+def javascript_array(path: Path) -> list:
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text[text.index("["):text.rindex("]") + 1])
+
+
+def reduction_static_tables(source_dir: Path) -> dict[str, list[dict]]:
+    return {
+        "ReferenceCodes": [dict(zip(
+            ("Reference ID", "Reference Key", "Reference Code", "Reference Description"), row
+        )) for row in javascript_array(source_dir / "referenceCodes.js")],
+        "DoorType": [dict(zip(("Type ID", "Type", "Side"), row))
+                     for row in javascript_array(source_dir / "doorTypes.js")],
+        "Fractions": [dict(zip(
+            ("Fraction ID", "Description", "Numerator", "Denominator", "Decimal"), row
+        )) for row in javascript_array(source_dir / "fractions.js")],
+        "ComponentSizeRules": [dict(zip(
+            ("Size ID", "Product Type", "Group", "Category", "Section", "Sizing Rule"), row
+        )) for row in javascript_array(source_dir / "componentSizeRules.js")],
+    }
 
 
 def value(record: dict, key: str) -> str:
@@ -94,11 +117,15 @@ def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict
     return payload
 
 
-def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
+def import_catalog(
+    database: Path, payload: dict, doors: list[dict] | None = None,
+    static_tables: dict[str, list[dict]] | None = None,
+) -> tuple[int, dict[str, int]]:
     definitions = payload.get("productDefinitions", [])
     specifications = payload.get("productDefinitionComponents", [])
     components = payload.get("components", [])
     definition_by_crm_id = {value(item, "id"): f"product:{value(item, 'Name')}" for item in definitions}
+    definition_name_by_crm_id = {value(item, "id"): value(item, "Name") for item in definitions}
     component_by_crm_id = {
         value(item, "id"): value(item, "Component_ID") or value(item, "id") for item in components
     }
@@ -111,6 +138,17 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
             (datetime.now(timezone.utc).isoformat(), json.dumps({"source": "Zoho CRM read-only export"})),
         )
         run_id = int(cursor.lastrowid)
+        for door in doors or []:
+            connection.execute(
+                "INSERT INTO reduction_inputs VALUES (?, ?, ?)",
+                (run_id, value(door, "Door ID"), json.dumps(door, sort_keys=True)),
+            )
+        for table_name, table_rows in (static_tables or {}).items():
+            for row_index, row in enumerate(table_rows):
+                connection.execute(
+                    "INSERT INTO reduction_static_tables VALUES (?, ?, ?, ?)",
+                    (run_id, table_name, row_index, json.dumps(row, sort_keys=True)),
+                )
         for item in definitions:
             parent_id = definition_by_crm_id[value(item, "id")]
             parent_name = value(item, "Name")
@@ -164,6 +202,9 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
         for item in specifications:
             definition_lookup = item.get("Product_Definition") or {}
             definition_id = definition_by_crm_id.get(value(definition_lookup, "id"))
+            source_product_id = value(definition_lookup, "name") or definition_name_by_crm_id.get(
+                value(definition_lookup, "id"), ""
+            ) or value(item, "Door_Type")
             component_lookup = item.get("Component") or {}
             crm_component_id = value(component_lookup, "id")
             component_id = component_by_crm_id.get(crm_component_id, crm_component_id)
@@ -178,13 +219,13 @@ def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
                     """
                     INSERT INTO product_definition_components(
                         run_id, specification_id, definition_id, component_id,
-                        group_name, section_name, side, quantity_rule, measurement
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        group_name, section_name, side, quantity_rule, measurement, source_product_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_id, f"{value(item, 'id')}{id_suffix}", target_definition_id, component_id,
                         value(item, "Group"), value(item, "Section"), value(item, "Side"),
-                        value(item, "Quantity"), value(item, "Measurement"),
+                        value(item, "Quantity"), value(item, "Measurement"), source_product_id,
                     ),
                 )
                 imported_specifications += 1
@@ -202,11 +243,14 @@ def main() -> None:
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--database", required=True, type=Path)
     parser.add_argument("--legacy-data-dir", type=Path)
+    parser.add_argument("--static-table-dir", type=Path)
     args = parser.parse_args()
     payload = json.loads(args.input.read_text(encoding="utf-8"))
     if args.legacy_data_dir:
         payload = include_referenced_secondary_products(payload, args.legacy_data_dir)
-    run_id, counts = import_catalog(args.database, payload)
+    doors = csv_rows(args.legacy_data_dir / "Door.csv") if args.legacy_data_dir else []
+    tables = reduction_static_tables(args.static_table_dir) if args.static_table_dir else {}
+    run_id, counts = import_catalog(args.database, payload, doors, tables)
     print(json.dumps({"runId": run_id, **counts}, sort_keys=True))
 
 
