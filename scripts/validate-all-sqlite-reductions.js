@@ -17,8 +17,8 @@ const comparable = result => {
 };
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-function cachedCsvProvider() {
-  const source = createCsvDataProvider();
+function cachedCsvProvider(doorFile) {
+  const source = createCsvDataProvider({ doorFile });
   const doors = source.getAllDoors();
   const doorsById = new Map(doors.map(door => [String(door["Door ID"]), door]));
   const products = new Map();
@@ -54,7 +54,10 @@ async function writeLine(stream, item) {
   }
 }
 
-const baselineProvider = cachedCsvProvider();
+const doorArgument = process.argv.indexOf("--doors");
+const doorFile = doorArgument >= 0 ? process.argv[doorArgument + 1] : "data/Door.csv";
+if (!doorFile) throw new Error("--doors requires a CSV path");
+const baselineProvider = cachedCsvProvider(doorFile);
 const candidateProvider = createSqliteReductionProvider(database);
 const baselineTables = baselineProvider.getStaticTables();
 const candidateTables = candidateProvider.getStaticTables();
