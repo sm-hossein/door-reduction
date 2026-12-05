@@ -201,8 +201,13 @@ export function ExportDoorDataToJSON(ctx, data, doorId) {
     const sideKey = normalizeSideValue(side);
     const useSecondaryProduct = sideKey === "3" && !!secondaryProductId;
     const sideProductId = useSecondaryProduct ? secondaryProductId : primaryProductId;
-    const sideProduct = provider.getProductById(sideProductId) || primaryProduct;
-    const productComponents = provider.getProductComponentsByProductId(sideProductId);
+    const sideProduct = (
+      provider.getProductForSide?.(sideProductId, sideKey) ||
+      provider.getProductById(sideProductId) ||
+      primaryProduct
+    );
+    const productComponents = provider.getProductComponentsForSide?.(sideProductId, sideKey) ||
+      provider.getProductComponentsByProductId(sideProductId);
     const componentById = new Map(globalComponentById);
     ctxSide.gblProductID = sideProductId;
     SetProductVariables(ctxSide, sideProduct);
