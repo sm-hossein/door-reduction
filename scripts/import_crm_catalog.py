@@ -68,6 +68,21 @@ def csv_rows(path: Path) -> list[dict]:
         return list(csv.DictReader(handle))
 
 
+def node_csv_rows(path: Path) -> list[dict]:
+    """Match the intentionally simple CSV reader used by the original Node provider."""
+    text = path.read_text(encoding="utf-8-sig", errors="replace").strip()
+    if not text:
+        return []
+    lines = text.splitlines()
+    headers = [header.strip() for header in lines[0].split(",")]
+    return [
+        {header: (values[index] if index < len(values) else "").strip()
+         for index, header in enumerate(headers)}
+        for line in lines[1:] if line.strip()
+        for values in [line.split(",")]
+    ]
+
+
 def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict:
     payload = {key: list(items) if isinstance(items, list) else items for key, items in payload.items()}
     existing_names = {value(item, "Name") for item in payload.get("productDefinitions", [])}
@@ -114,6 +129,62 @@ def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict
         "Category": value(item, "Category"),
     } for item in csv_rows(data_dir / "Component.csv")
       if value(item, "Component ID") in required_component_ids - existing_component_ids)
+    return payload
+
+
+def reconcile_legacy_reduction_data(payload: dict, data_dir: Path) -> dict:
+    """Use legacy reduction rows while preserving CRM identities and the composed model."""
+    payload = {key: list(items) if isinstance(items, list) else items for key, items in payload.items()}
+    products = {value(item, "Product ID"): item for item in node_csv_rows(data_dir / "Product.csv")}
+    definitions = payload.get("productDefinitions", [])
+    definition_ids = {value(item, "Name"): value(item, "id") for item in definitions}
+    opening_names = {
+        value(item, "Door_Type") for item in payload.get("productDefinitionComponents", [])
+        if not value(item.get("Product_Definition") or {}, "id") and value(item, "Door_Type")
+    }
+
+    for definition in definitions:
+        product = products.get(value(definition, "Name"))
+        if not product:
+            continue
+        definition.update({
+            "Description": value(product, "Description"),
+            "Product_Type": value(product, "Product Type"),
+            "Default_Lock": value(product, "Default Lock"),
+            "Glass_Type": value(product, "Glass Type"),
+            "Rating": value(product, "Rating"),
+        })
+
+    payload["components"] = [{
+        "id": value(item, "Component ID"),
+        "Component_ID": value(item, "Component ID"),
+        "Name": value(item, "Description"),
+        "Description": value(item, "Description"),
+        "Group": value(item, "Group"),
+        "Category": value(item, "Category"),
+    } for item in node_csv_rows(data_dir / "Component.csv")]
+
+    payload["productDefinitionComponents"] = []
+    for item in node_csv_rows(data_dir / "ProductComponent.csv"):
+        product_id = value(item, "Product ID")
+        if product_id not in definition_ids and product_id not in opening_names:
+            continue
+        specification = {
+            "id": f"legacy-pdc:{value(item, 'Product Component ID')}",
+            "Component": {"id": value(item, "Component ID")},
+            "Group": value(item, "Group"),
+            "Section": value(item, "Section"),
+            "Side": value(item, "Side"),
+            "Quantity": value(item, "Quantity"),
+            "Measurement": value(item, "Measurement"),
+        }
+        if product_id in definition_ids:
+            specification["Product_Definition"] = {
+                "id": definition_ids[product_id], "name": product_id,
+            }
+        else:
+            specification["Door_Type"] = product_id
+        payload["productDefinitionComponents"].append(specification)
     return payload
 
 
@@ -248,7 +319,8 @@ def main() -> None:
     payload = json.loads(args.input.read_text(encoding="utf-8"))
     if args.legacy_data_dir:
         payload = include_referenced_secondary_products(payload, args.legacy_data_dir)
-    doors = csv_rows(args.legacy_data_dir / "Door.csv") if args.legacy_data_dir else []
+        payload = reconcile_legacy_reduction_data(payload, args.legacy_data_dir)
+    doors = node_csv_rows(args.legacy_data_dir / "Door.csv") if args.legacy_data_dir else []
     tables = reduction_static_tables(args.static_table_dir) if args.static_table_dir else {}
     run_id, counts = import_catalog(args.database, payload, doors, tables)
     print(json.dumps({"runId": run_id, **counts}, sort_keys=True))

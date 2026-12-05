@@ -90,7 +90,9 @@ for (let index = 0; index < doors.length; index += 1) {
   }
   const baselineMessage = baselineError?.split("\n", 1)[0] || null;
   const candidateMessage = candidateError?.split("\n", 1)[0] || null;
-  const verdict = baselineError && candidateError
+  const outsideLocalCatalog = baselineProvider.getProductById(doors[index]["Product ID"])?.["Product Type"] === "Gate";
+  const verdict = outsideLocalCatalog && candidateError ? "OUT_OF_SCOPE"
+    : baselineError && candidateError
     ? baselineMessage === candidateMessage ? "BOTH_ERROR_SAME" : "BOTH_ERROR_DIFFERENT"
     : baselineError ? "BASELINE_ERROR"
     : candidateError ? "CANDIDATE_ERROR"
