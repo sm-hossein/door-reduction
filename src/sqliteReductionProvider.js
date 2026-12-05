@@ -112,6 +112,9 @@ export function createSqliteReductionProvider(baseProvider, database = ".shadow/
         componentsById.get(String(componentId)) || baseProvider.getComponentById(componentId)
       ).filter(Boolean);
     },
+    hasLocalProductDefinition(productId) {
+      return parentsByProductId.has(String(productId));
+    },
     localCatalogRunId: catalog.runId
   };
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sqlite3
 from datetime import datetime, timezone
@@ -37,6 +38,60 @@ def value(record: dict, key: str) -> str:
     if isinstance(raw, dict):
         raw = raw.get("name", raw.get("id", ""))
     return str(raw).strip()
+
+
+def csv_rows(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8-sig", errors="replace", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict:
+    payload = {key: list(items) if isinstance(items, list) else items for key, items in payload.items()}
+    existing_names = {value(item, "Name") for item in payload.get("productDefinitions", [])}
+    secondary_names = {
+        value(item, "Secondary Product ID") for item in csv_rows(data_dir / "Door.csv")
+        if value(item, "Secondary Product ID")
+    } - existing_names
+    products = [item for item in csv_rows(data_dir / "Product.csv") if value(item, "Product ID") in secondary_names]
+    synthetic_ids = {value(item, "Product ID"): f"legacy-product:{value(item, 'Product ID')}" for item in products}
+    payload["productDefinitions"].extend({
+        "id": synthetic_ids[value(item, "Product ID")],
+        "Name": value(item, "Product ID"),
+        "Description": value(item, "Description"),
+        "Product_Type": value(item, "Product Type"),
+        "Default_Lock": value(item, "Default Lock"),
+        "Glass_Type": value(item, "Glass Type"),
+        "Rating": value(item, "Rating"),
+        "Record_Status__s": "Available",
+    } for item in products)
+
+    supplemental_specifications = [
+        item for item in csv_rows(data_dir / "ProductComponent.csv")
+        if value(item, "Product ID") in synthetic_ids
+    ]
+    payload["productDefinitionComponents"].extend({
+        "id": f"legacy-pdc:{value(item, 'Product Component ID')}",
+        "Product_Definition": {"id": synthetic_ids[value(item, "Product ID")]},
+        "Component": {"id": value(item, "Component ID")},
+        "Group": value(item, "Group"),
+        "Section": value(item, "Section"),
+        "Side": value(item, "Side"),
+        "Quantity": value(item, "Quantity"),
+        "Measurement": value(item, "Measurement"),
+    } for item in supplemental_specifications)
+
+    existing_component_ids = {value(item, "Component_ID") for item in payload.get("components", [])}
+    required_component_ids = {value(item, "Component ID") for item in supplemental_specifications}
+    payload["components"].extend({
+        "id": value(item, "Component ID"),
+        "Component_ID": value(item, "Component ID"),
+        "Name": value(item, "Description"),
+        "Description": value(item, "Description"),
+        "Group": value(item, "Group"),
+        "Category": value(item, "Category"),
+    } for item in csv_rows(data_dir / "Component.csv")
+      if value(item, "Component ID") in required_component_ids - existing_component_ids)
+    return payload
 
 
 def import_catalog(database: Path, payload: dict) -> tuple[int, dict[str, int]]:
@@ -146,8 +201,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--database", required=True, type=Path)
+    parser.add_argument("--legacy-data-dir", type=Path)
     args = parser.parse_args()
-    run_id, counts = import_catalog(args.database, json.loads(args.input.read_text(encoding="utf-8")))
+    payload = json.loads(args.input.read_text(encoding="utf-8"))
+    if args.legacy_data_dir:
+        payload = include_referenced_secondary_products(payload, args.legacy_data_dir)
+    run_id, counts = import_catalog(args.database, payload)
     print(json.dumps({"runId": run_id, **counts}, sort_keys=True))
 
 

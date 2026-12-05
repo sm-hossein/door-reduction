@@ -14,13 +14,12 @@ const comparable = result => {
   return copy;
 };
 
-for (const doorId of ["15681", "15692"]) {
+for (const doorId of ["15681", "15692", "15691"]) {
   const current = ExportDoorDataToJSON(quietContext(), { tables, provider: baseProvider }, doorId);
   const local = ExportDoorDataToJSON(quietContext(), { tables, provider: sqliteProvider }, doorId);
   assert.deepEqual(comparable(local), comparable(current), `Local composed model differs for Door ${doorId}`);
   console.log(`MATCH Door ${doorId}`);
 }
 
-const patio = ExportDoorDataToJSON(quietContext(), { tables, provider: sqliteProvider }, "15691");
-assert.equal(patio.doors.length, 3);
-console.log(`LOCAL MODEL Door 15691 sides=${patio.doors.length} run=${sqliteProvider.localCatalogRunId}`);
+assert.equal(sqliteProvider.hasLocalProductDefinition("Tube-S"), true);
+console.log(`LOCAL SECONDARY Tube-S run=${sqliteProvider.localCatalogRunId}`);
