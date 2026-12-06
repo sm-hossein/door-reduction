@@ -2,11 +2,12 @@
   "formatVersion": 1,
   "baselineDatabase": "local-gitignored",
   "catalogSnapshotId": 1,
+  "composedCatalogRunId": 12,
   "crmExportSha256": "2c66717a8d77068f2385c45bf4cc4bfbe163871bf3e8d51174303286f7604620",
-  "engineCommit": "648a15c515b14cdb7cc4a9161dcd57927746b0ac",
+  "engineCommit": "38a68a4f58e835b5b4eae3cf1fd84a15b2964410",
   "input": "data/validation/Door.model-coverage.csv",
   "inputCorpusSha256": "3e6b5029a6a2e4b5f621edd068c62f1abfceea7589e0aafcad8de7fed552d4bd",
-  "captureId": 2,
+  "captureId": 3,
   "caseCount": 45,
   "verdicts": {
     "MATCH": 45
