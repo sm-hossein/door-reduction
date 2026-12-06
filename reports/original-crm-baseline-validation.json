@@ -4,10 +4,10 @@
   "catalogSnapshotId": 1,
   "composedCatalogRunId": 12,
   "crmExportSha256": "2c66717a8d77068f2385c45bf4cc4bfbe163871bf3e8d51174303286f7604620",
-  "engineCommit": "38a68a4f58e835b5b4eae3cf1fd84a15b2964410",
+  "engineCommit": "3e4da63fdf0de4d74f08f75befcaf83e586e2d50",
   "input": "data/validation/Door.model-coverage.csv",
   "inputCorpusSha256": "3e6b5029a6a2e4b5f621edd068c62f1abfceea7589e0aafcad8de7fed552d4bd",
-  "captureId": 3,
+  "captureId": 4,
   "caseCount": 45,
   "verdicts": {
     "MATCH": 45
