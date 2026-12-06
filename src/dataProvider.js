@@ -70,7 +70,7 @@ function readCsvRows(filePath, predicate, options = {}) {
   return options.first ? null : rows;
 }
 
-export function createCsvDataProvider() {
+export function createCsvDataProvider({ doorFile = "data/Door.csv" } = {}) {
   const staticTables = {
     DoorType: doorTypeRows,
     ReferenceCodes: referenceCodeRows,
@@ -83,17 +83,17 @@ export function createCsvDataProvider() {
     getTables: () => staticTables,
     getDoorById: doorId =>
       readCsvRows(
-        "data/Door.csv",
+        doorFile,
         d => String(d["Door ID"]) === String(doorId),
         { first: true }
       ),
     getDoorByJobNumber: jobNumber =>
       readCsvRows(
-        "data/Door.csv",
+        doorFile,
         d => String(d["Job Number"]) === String(jobNumber),
         { first: true }
       ),
-    getAllDoors: () => readCsvRows("data/Door.csv"),
+    getAllDoors: () => readCsvRows(doorFile),
     getProductById: productId =>
       readCsvRows(
         "data/Product.csv",

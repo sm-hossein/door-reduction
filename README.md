@@ -105,6 +105,11 @@ provider, calculates a baseline, maps the records into proposed Product Definiti
 Definition Components, adapts that model back through the same calculator boundary, and compares
 component identity, group, section, quantity, and size.
 
+Door's CRM migration to Product Definitions and Product Definition Components was already
+completed. Here, "proposed" refers to a local mapping supplied for comparison; the harness does not
+introduce a new Door business schema. It validates local snapshots and adapters around the same
+Node.js calculation engine rather than implementing an independent replacement engine.
+
 Python 3 is required only for its standard-library SQLite support. Run the default sanitized local
 single-door and French-door examples with:
 
@@ -130,9 +135,13 @@ Validate an independently prepared proposed model against that snapshot:
 node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --model=path/to/proposed-model.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
 ```
 
-The proposed-model JSON object requires three arrays: `definitions`,
+The proposed-model JSON object requires four arrays: `definitions`, `productDefinitionPositions`,
 `productDefinitionComponents`, and `components`. Each definition needs `id`, `sourceId`, `name`, and
-`definitionType`. Each Product Definition Component needs `id`, `productDefinitionId`,
+`definitionType`. A multi-sided Door uses an assembly Product Definition as the parent and ordered
+Product Definition Positions that reference its existing primary or secondary Product Definition
+for each side. Each position needs `id`,
+`parentProductDefinitionId`, `childProductDefinitionId`, `position`, `role`, `sequence`, and
+`quantity`. Each Product Definition Component needs `id`, `productDefinitionId`,
 `sourceProductComponentId`, `componentId`, `group`, `section`, `side`, `quantityRule`, and
 `measurement`. Invalid or missing references are reported as `INVALID` and produce a non-zero exit.
 The runner uses `python3` on Unix and `py -3` on Windows. Set the `PYTHON` environment variable to an
@@ -146,8 +155,39 @@ evidence only and does not change the existing Node.js engine's authority.
 The database and report are local ignored artifacts. The database contains the source snapshot, proposed
 definitions, current and shadow results, and explicit comparison rows. Never place credentials,
 unsanitized CRM exports, or customer data in committed fixtures. The harness performs no CRM
-writes and does not decide when child Product Definitions are permitted; that remains an open
-product question. The existing Node.js result remains authoritative during validation.
+writes. Multi-sided Door composition is local model structure only; the existing Node.js result
+remains authoritative during validation.
+
+### Local model explorer
+
+After creating the local database with `npm run shadow:door`, start the read-only model explorer:
+
+```bash
+npm run explorer:door
+```
+
+To replace the sample-only view with a read-only Door catalog exported from Zoho CRM, save the
+export as `.shadow/crm-door-catalog.json` and run:
+
+```bash
+npm run explorer:import
+npm run explorer:door
+```
+
+The import expects `productDefinitions`, `productDefinitionComponents`, and `components` arrays.
+It appends a `crm-catalog` run and never writes to Zoho CRM. The `.shadow` directory remains local
+and Git-ignored so the CRM export and generated SQLite database cannot be committed accidentally.
+
+Open the printed local URL. The explorer presents Product Definitions, Product Definition
+Positions, Product Definition Components, Components, and validation runs through module-style
+list and record views. Product Definition records include related positions and components. The
+server binds to `127.0.0.1`, opens SQLite in read-only mode, and provides no editing operations.
+
+On Unix, or when the Windows Python launcher is unavailable, run:
+
+```bash
+python3 scripts/model_explorer.py --database .shadow/door-shadow.sqlite
+```
 
 ## Project structure
 

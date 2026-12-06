@@ -75,6 +75,15 @@ export function createSnapshotProvider(snapshot) {
   };
 }
 
+function openingSides(snapshot, type) {
+  const rows = Array.isArray(snapshot.staticTables?.DoorType) ? snapshot.staticTables.DoorType : [];
+  const sides = rows
+    .filter(row => String(row.Type) === type)
+    .map(row => String(row.Side || "").trim())
+    .filter(Boolean);
+  return sides.length > 0 ? [...new Set(sides)] : ["1"];
+}
+
 export function mapSnapshotToProposedModel(snapshot) {
   const definitions = snapshot.products.map(product => ({
     id: `product:${product["Product ID"]}`,
@@ -83,8 +92,47 @@ export function mapSnapshotToProposedModel(snapshot) {
     family: "Door",
     definitionType: "Product"
   }));
+  const productDefinitionPositions = [];
+  const configurationsByOpeningType = new Map();
+  for (const door of snapshot.doors) {
+    const type = String(door.Type);
+    const primaryProductId = String(door["Product ID"] || "");
+    const secondaryProductId = String(door["Secondary Product ID"] || "");
+    if (!primaryProductId) continue;
+    const configurations = configurationsByOpeningType.get(type) || new Map();
+    configurations.set(`${primaryProductId}|${secondaryProductId}`, { primaryProductId, secondaryProductId });
+    configurationsByOpeningType.set(type, configurations);
+  }
   const openingTypes = [...new Set(snapshot.doors.map(door => String(door.Type)))];
   for (const type of openingTypes) {
+    const sides = openingSides(snapshot, type);
+    if (sides.length > 1) {
+      for (const configuration of configurationsByOpeningType.get(type)?.values() || []) {
+        const { primaryProductId, secondaryProductId } = configuration;
+        const parentId = `assembly:${type}:${primaryProductId}:${secondaryProductId || "none"}`;
+        definitions.push({
+          id: parentId,
+          sourceId: type,
+          name: `${primaryProductId} ${type} assembly`,
+          family: "Door",
+          definitionType: "Assembly"
+        });
+        sides.forEach((side, index) => {
+          const sideProductId = side === "3" && secondaryProductId ? secondaryProductId : primaryProductId;
+          const childId = `product:${sideProductId}`;
+          productDefinitionPositions.push({
+            id: `position:${parentId}:side:${side}`,
+            parentProductDefinitionId: parentId,
+            childProductDefinitionId: childId,
+            position: `Side ${side}`,
+            role: "DoorSide",
+            sequence: index + 1,
+            quantity: 1
+          });
+        });
+      }
+      continue;
+    }
     definitions.push({
       id: `opening:${type}`,
       sourceId: type,
@@ -94,9 +142,9 @@ export function mapSnapshotToProposedModel(snapshot) {
     });
   }
   const definitionBySource = new Map(definitions.map(item => [item.sourceId, item]));
-  const productDefinitionComponents = snapshot.productComponents.map(row => ({
-    id: `pdc:${row["Product Component ID"]}`,
-    productDefinitionId: definitionBySource.get(String(row["Product ID"]))?.id,
+  const mapComponent = (row, productDefinitionId, idSuffix = "") => ({
+    id: `pdc:${row["Product Component ID"]}${idSuffix}`,
+    productDefinitionId,
     sourceProductId: String(row["Product ID"]),
     sourceProductComponentId: String(row["Product Component ID"]),
     componentId: String(row["Component ID"]),
@@ -105,12 +153,25 @@ export function mapSnapshotToProposedModel(snapshot) {
     side: row.Side || "",
     quantityRule: String(row.Quantity || ""),
     measurement: row.Measurement || ""
-  }));
+  });
+  const productDefinitionComponents = snapshot.productComponents.flatMap(row => {
+    const sourceProductId = String(row["Product ID"]);
+    const configurations = configurationsByOpeningType.get(sourceProductId);
+    if (configurations && openingSides(snapshot, sourceProductId).length > 1) {
+      return [...configurations.values()].map(({ primaryProductId, secondaryProductId }) => mapComponent(
+        row,
+        `assembly:${sourceProductId}:${primaryProductId}:${secondaryProductId || "none"}`,
+        `:assembly:${primaryProductId}:${secondaryProductId || "none"}`
+      ));
+    }
+    return [mapComponent(row, definitionBySource.get(sourceProductId)?.id)];
+  });
   return {
     definitions,
+    productDefinitionPositions,
     productDefinitionComponents,
     components: cloneJsonValue(snapshot.components),
-    openQuestions: ["Criteria for permitting child Product Definitions"]
+    openQuestions: []
   };
 }
 
@@ -195,12 +256,14 @@ const quietContext = () => ({ log: { INFO() {}, WARN() {}, ERROR() {} } });
 
 const requiredModelFields = {
   definitions: ["id", "sourceId", "name", "definitionType"],
+  productDefinitionPositions: ["id", "parentProductDefinitionId", "childProductDefinitionId", "position", "role", "sequence", "quantity"],
   productDefinitionComponents: ["id", "productDefinitionId", "sourceProductComponentId", "componentId", "group", "section", "side", "quantityRule", "measurement"],
   components: ["Component ID", "Description"]
 };
 const emptyAllowedFields = new Set(["side"]);
 
 function validRequiredValue(field, value) {
+  if (field === "sequence" || field === "quantity") return Number.isInteger(value) && value > 0;
   return typeof value === "string" && (emptyAllowedFields.has(field) || value.trim() !== "");
 }
 
@@ -216,13 +279,14 @@ function normalizeProposedModel(model) {
   return {
     ...model,
     definitions: objectRows("definitions"),
+    productDefinitionPositions: objectRows("productDefinitionPositions"),
     productDefinitionComponents: objectRows("productDefinitionComponents"),
     components: objectRows("components")
   };
 }
 
 function findUnmappableRules(model, rawModel) {
-  const missingFields = ["definitions", "productDefinitionComponents", "components"].filter(field => !Array.isArray(rawModel?.[field]));
+  const missingFields = ["definitions", "productDefinitionPositions", "productDefinitionComponents", "components"].filter(field => !Array.isArray(rawModel?.[field]));
   const schemaFindings = [];
   if (rawModel) {
     for (const [collection, requiredFields] of Object.entries(requiredModelFields)) {
@@ -250,6 +314,12 @@ function findUnmappableRules(model, rawModel) {
     descriptionCounts.set(description, (descriptionCounts.get(description) || 0) + 1);
   }
   const findings = [...missingFields.map(field => ({ code: "missing-model-field", field })), ...schemaFindings];
+  findings.push(...model.productDefinitionPositions.flatMap(item => {
+    const findings = [];
+    if (!definitionIds.has(item.parentProductDefinitionId)) findings.push({ code: "missing-parent-product-definition", positionId: item.id, productDefinitionId: item.parentProductDefinitionId });
+    if (!definitionIds.has(item.childProductDefinitionId)) findings.push({ code: "missing-child-product-definition", positionId: item.id, productDefinitionId: item.childProductDefinitionId });
+    return findings;
+  }));
   findings.push(...model.productDefinitionComponents.flatMap(item => {
     const findings = [];
     if (!item.productDefinitionId || !definitionIds.has(item.productDefinitionId)) findings.push({ code: "missing-product-definition", specificationId: item.id, productDefinitionId: item.productDefinitionId || null });
@@ -322,7 +392,7 @@ function findSnapshotProblems(snapshot) {
 export function runShadowValidation(snapshot, proposedModel) {
   const snapshotProblems = findSnapshotProblems(snapshot);
   if (snapshotProblems.length > 0) {
-    const rawModel = proposedModel !== undefined ? cloneJsonValue(proposedModel) : { definitions: [], productDefinitionComponents: [], components: [] };
+    const rawModel = proposedModel !== undefined ? cloneJsonValue(proposedModel) : { definitions: [], productDefinitionPositions: [], productDefinitionComponents: [], components: [] };
     const model = normalizeProposedModel(rawModel);
     return { model, unmappableRules: [...snapshotProblems, ...findUnmappableRules(model, rawModel)], cases: [], allMatch: false };
   }

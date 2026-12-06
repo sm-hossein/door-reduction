@@ -1,0 +1,17 @@
+{
+  "source": "data/Door.csv",
+  "sourceSha256": "527363943b1d356374c9b49f8870968b5d5d2e4c1addb80337d2a6b569bfa502",
+  "sourceRows": 47221,
+  "comparisonRunId": 7,
+  "sourceCatalogRunId": 11,
+  "comparisonCreatedAt": "2026-12-05T14:57:05.016Z",
+  "inclusionRule": "verdict == MATCH",
+  "includedRows": 43278,
+  "excludedRows": 3943,
+  "sourceVerdicts": {
+    "BOTH_ERROR_SAME": 3943,
+    "MATCH": 43278
+  },
+  "output": "data/validation/Door.validated.csv",
+  "outputSha256": "478d5a9bdadf26458bee2a7e3367bba0ed2f9317eebce3ba2427ac611f83b05a"
+}

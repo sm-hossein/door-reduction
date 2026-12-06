@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "synthetic": false,
+  "deterministic": true,
+  "legacyExport": {
+    "sourceRows": 47221,
+    "validRows": 43278,
+    "selectedRows": 5000,
+    "selectedByType": {
+      "1 Gate": 338,
+      "1 SideLite": 6,
+      "2 Gate": 705,
+      "2 SideLite": 2,
+      "French": 1569,
+      "Patio": 811,
+      "Single": 1569
+    },
+    "failures": {
+      "Error encountered in GetSize (Total Height)": 3618,
+      "Error encountered in (GetLockSize) routine - Kwik": 323,
+      "Error encountered in (GetLockSize) routine - ": 1,
+      "Error encountered in (GetLockSize) routine - Fourway": 1
+    }
+  },
+  "crm": {
+    "savedBaselineCases": 203
+  },
+  "artifacts": {
+    "legacy-access-snapshot.json.gz": {
+      "bytes": 116191,
+      "sha256": "5a309183fa4e0d921877cb7e8753aef73317bdac6ee819dc715574d93c6eb8fa"
+    },
+    "legacy-access-baselines.json.gz": {
+      "bytes": 2366349,
+      "sha256": "c3d38037bad95bb65bb623e837aeaba35d892b61c9b35cb7474ea3b1cb74accd"
+    }
+  }
+}
