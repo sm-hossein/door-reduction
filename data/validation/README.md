@@ -41,3 +41,21 @@ hash. Verification requires every generated case to complete and match exactly b
 original CSV-backed engine and the SQLite composed-model provider where the legacy Product CSV
 contains that model. CRM-captured models absent from the legacy Product CSV are recorded as
 SQLite-only cases and must complete successfully through the composed-model provider.
+
+## Original CRM-model output baseline
+
+The original flat CRM export can be imported without reconciliation into a separate, Git-ignored
+SQLite database. The existing Node.js reduction engine then stores an immutable Original Output
+or error for every supplied input:
+
+```text
+npm run baseline:original:build
+npm run baseline:original:capture
+```
+
+The baseline database preserves the raw CRM Product Definitions, Components, and Product
+Definition Components. It never converts them to parent/child composition and never replaces
+them with legacy CSV records. Captures are versioned by CRM export hash, engine commit, and input
+corpus hash. Re-running the same version does not overwrite its stored outputs. The committed
+validation report contains hashes and verdicts only; CRM records and full reduction outputs stay
+inside `.shadow/`.
