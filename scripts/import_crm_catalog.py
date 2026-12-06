@@ -143,9 +143,12 @@ def include_referenced_secondary_products(payload: dict, data_dir: Path) -> dict
 def reconcile_legacy_reduction_data(payload: dict, data_dir: Path) -> dict:
     """Use legacy reduction rows while preserving CRM identities and the composed model."""
     payload = {key: list(items) if isinstance(items, list) else items for key, items in payload.items()}
+    crm_components = list(payload.get("components", []))
+    crm_specifications = list(payload.get("productDefinitionComponents", []))
     products = {value(item, "Product ID"): item for item in node_csv_rows(data_dir / "Product.csv")}
     definitions = payload.get("productDefinitions", [])
     definition_ids = {value(item, "Name"): value(item, "id") for item in definitions}
+    definition_names_by_id = {value(item, "id"): value(item, "Name") for item in definitions}
     opening_names = {
         value(item, "Door_Type") for item in payload.get("productDefinitionComponents", [])
         if not value(item.get("Product_Definition") or {}, "id") and value(item, "Door_Type")
@@ -163,7 +166,7 @@ def reconcile_legacy_reduction_data(payload: dict, data_dir: Path) -> dict:
             "Rating": value(product, "Rating"),
         })
 
-    payload["components"] = [{
+    legacy_components = [{
         "id": value(item, "Component ID"),
         "Component_ID": value(item, "Component ID"),
         "Name": value(item, "Description"),
@@ -172,7 +175,19 @@ def reconcile_legacy_reduction_data(payload: dict, data_dir: Path) -> dict:
         "Category": value(item, "Category"),
     } for item in node_csv_rows(data_dir / "Component.csv")]
 
-    payload["productDefinitionComponents"] = []
+    preserved_specifications = [
+        item for item in crm_specifications
+        if definition_names_by_id.get(value(item.get("Product_Definition") or {}, "id")) not in products
+        and value(item.get("Product_Definition") or {}, "id")
+    ]
+    preserved_component_ids = {
+        value(item.get("Component") or {}, "id") for item in preserved_specifications
+    }
+    payload["components"] = legacy_components + [
+        item for item in crm_components if value(item, "id") in preserved_component_ids
+    ]
+
+    payload["productDefinitionComponents"] = preserved_specifications
     for item in node_csv_rows(data_dir / "ProductComponent.csv"):
         product_id = value(item, "Product ID")
         if product_id not in definition_ids and product_id not in opening_names:
