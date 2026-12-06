@@ -24,3 +24,20 @@ npm run reduction:sqlite:validate-reference
 ```
 
 The accepted reference result is 43,278 matches, zero mismatches, and zero errors.
+
+## Parent-model coverage supplement
+
+`Door.model-coverage.csv` adds one synthetic, sanitized Single-door input for each local parent
+model that has no input in the historical reference corpus. It supplements rather than modifies
+the historical evidence. Regenerate and verify it with:
+
+```text
+npm run corpus:model-coverage:build
+npm run corpus:model-coverage:verify
+```
+
+The manifest records the catalog run, generated model names, combined parent coverage, and file
+hash. Verification requires every generated case to complete and match exactly between the
+original CSV-backed engine and the SQLite composed-model provider where the legacy Product CSV
+contains that model. CRM-captured models absent from the legacy Product CSV are recorded as
+SQLite-only cases and must complete successfully through the composed-model provider.
