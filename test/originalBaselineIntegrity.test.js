@@ -37,19 +37,26 @@ function capture(rows) {
   };
 }
 
+function storeCapture(database, value) {
+  return runPython("scripts/store_original_outputs.py", ["--database", database], {
+    input: JSON.stringify(value)
+  });
+}
+
+function originalOutputRow(overrides = {}) {
+  return {
+    inputIndex: 0, caseId: "CASE-1", productId: "F100", inputSha256: "input-1",
+    outputSha256: "output-1", output: { doors: [1] }, error: null,
+    ...overrides
+  };
+}
+
 test("immutable original-output capture accepts an identical rerun", () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "door-baseline-"));
   const database = createBaseline(temp);
-  const value = capture([{
-    inputIndex: 0, caseId: "CASE-1", productId: "F100", inputSha256: "input-1",
-    outputSha256: "output-1", output: { doors: [1] }, error: null
-  }]);
-  const first = runPython("scripts/store_original_outputs.py", ["--database", database], {
-    input: JSON.stringify(value)
-  });
-  const second = runPython("scripts/store_original_outputs.py", ["--database", database], {
-    input: JSON.stringify(value)
-  });
+  const value = capture([originalOutputRow()]);
+  const first = storeCapture(database, value);
+  const second = storeCapture(database, value);
   assert.equal(first.status, 0, first.stderr);
   assert.equal(second.status, 0, second.stderr);
   assert.equal(JSON.parse(first.stdout).captureId, JSON.parse(second.stdout).captureId);
@@ -58,21 +65,14 @@ test("immutable original-output capture accepts an identical rerun", () => {
 test("immutable original-output capture rejects different content for the same version", () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "door-baseline-"));
   const database = createBaseline(temp);
-  const original = capture([{
-    inputIndex: 0, caseId: "CASE-1", productId: "F100", inputSha256: "input-1",
-    outputSha256: "output-1", output: { doors: [1] }, error: null
-  }]);
-  const first = runPython("scripts/store_original_outputs.py", ["--database", database], {
-    input: JSON.stringify(original)
-  });
+  const original = capture([originalOutputRow()]);
+  const first = storeCapture(database, original);
   assert.equal(first.status, 0, first.stderr);
 
   const conflicting = structuredClone(original);
   conflicting.rows[0].outputSha256 = "output-2";
   conflicting.rows[0].output = { doors: [2] };
-  const second = runPython("scripts/store_original_outputs.py", ["--database", database], {
-    input: JSON.stringify(conflicting)
-  });
+  const second = storeCapture(database, conflicting);
   assert.notEqual(second.status, 0);
   assert.match(second.stderr, /different content/i);
 });
@@ -82,13 +82,14 @@ test("baseline provenance rejects uncommitted changes to tracked implementation 
   execFileSync("git", ["init", "-q"], { cwd: temp });
   execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: temp });
   execFileSync("git", ["config", "user.name", "Test"], { cwd: temp });
-  fs.writeFileSync(path.join(temp, "engine.js"), "export const value = 1;\n");
-  execFileSync("git", ["add", "engine.js"], { cwd: temp });
+  fs.mkdirSync(path.join(temp, "src"));
+  fs.writeFileSync(path.join(temp, "src", "transitive-engine.js"), "export const value = 1;\n");
+  execFileSync("git", ["add", "src/transitive-engine.js"], { cwd: temp });
   execFileSync("git", ["commit", "-qm", "baseline"], { cwd: temp });
-  fs.writeFileSync(path.join(temp, "engine.js"), "export const value = 2;\n");
+  fs.writeFileSync(path.join(temp, "src", "transitive-engine.js"), "export const value = 2;\n");
 
   assert.throws(
-    () => getGitProvenance({ cwd: temp, trackedPaths: ["engine.js"] }),
+    () => getGitProvenance({ cwd: temp }),
     /uncommitted baseline implementation changes/i
   );
 });

@@ -1,6 +1,11 @@
 import { execFileSync } from "node:child_process";
 
-export function getGitProvenance({ cwd = process.cwd(), trackedPaths }) {
+const baselineImplementationPaths = ["src", "scripts"];
+
+export function getGitProvenance({
+  cwd = process.cwd(),
+  trackedPaths = baselineImplementationPaths
+} = {}) {
   const status = execFileSync(
     "git", ["status", "--porcelain", "--", ...trackedPaths], { cwd, encoding: "utf8" }
   ).trim();

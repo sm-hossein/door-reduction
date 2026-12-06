@@ -17,7 +17,7 @@ def main() -> None:
     capture = json.load(sys.stdin)
     rows = capture.pop("rows")
 
-    def normalized(row: dict) -> tuple:
+    def validate_and_serialize_output_row(row: dict) -> tuple:
         output = row.get("output")
         error = row.get("error")
         if (output is None) == (error is None):
@@ -29,7 +29,7 @@ def main() -> None:
             error,
         )
 
-    incoming = [normalized(row) for row in rows]
+    incoming = [validate_and_serialize_output_row(row) for row in rows]
     with sqlite3.connect(args.database) as connection:
         existing = connection.execute(
             """SELECT id FROM output_captures

@@ -24,14 +24,7 @@ const comparable = result => {
   return copy;
 };
 const quiet = { log: { INFO() {}, WARNING() {}, ERROR() {} } };
-const provenance = getGitProvenance({
-  trackedPaths: [
-    "src/calcDoorOutput.js", "src/originalCrmSqliteProvider.js", "src/sqliteReductionProvider.js",
-    "scripts/baseline-provenance.js", "scripts/build_original_crm_baseline.py",
-    "scripts/capture-original-crm-outputs.js", "scripts/export_original_crm_baseline.py",
-    "scripts/import_crm_catalog.py", "scripts/store_original_outputs.py"
-  ]
-});
+const provenance = getGitProvenance();
 
 const inputs = createCsvDataProvider({ doorFile: inputFile });
 const originalCatalog = createOriginalCrmSqliteProvider(baselineDatabase);
