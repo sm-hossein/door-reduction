@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
@@ -7,6 +7,7 @@ import { ExportDoorDataToJSON } from "../src/calcDoorOutput.js";
 import { createCsvDataProvider } from "../src/dataProvider.js";
 import { createOriginalCrmSqliteProvider } from "../src/originalCrmSqliteProvider.js";
 import { createSqliteReductionProvider } from "../src/sqliteReductionProvider.js";
+import { getGitProvenance } from "./baseline-provenance.js";
 
 const baselineDatabase = process.env.DOOR_ORIGINAL_BASELINE_DATABASE || ".shadow/door-original-baseline.sqlite";
 const composedDatabase = process.env.DOOR_SHADOW_DATABASE || ".shadow/door-shadow.sqlite";
@@ -23,6 +24,14 @@ const comparable = result => {
   return copy;
 };
 const quiet = { log: { INFO() {}, WARNING() {}, ERROR() {} } };
+const provenance = getGitProvenance({
+  trackedPaths: [
+    "src/calcDoorOutput.js", "src/originalCrmSqliteProvider.js", "src/sqliteReductionProvider.js",
+    "scripts/baseline-provenance.js", "scripts/build_original_crm_baseline.py",
+    "scripts/capture-original-crm-outputs.js", "scripts/export_original_crm_baseline.py",
+    "scripts/import_crm_catalog.py", "scripts/store_original_outputs.py"
+  ]
+});
 
 const inputs = createCsvDataProvider({ doorFile: inputFile });
 const originalCatalog = createOriginalCrmSqliteProvider(baselineDatabase);
@@ -67,7 +76,7 @@ for (const [inputIndex, input] of inputs.getAllDoors().entries()) {
   });
 }
 
-const engineCommit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const engineCommit = provenance.commit;
 const inputCorpusSha256 = digest(fs.readFileSync(inputFile));
 const storage = spawnSync(pythonCommand, [
   ...pythonArgs, "scripts/store_original_outputs.py", "--database", baselineDatabase
@@ -87,6 +96,7 @@ const report = {
   formatVersion: 1,
   baselineDatabase: "local-gitignored",
   catalogSnapshotId: originalCatalog.snapshotId,
+  composedCatalogRunId: composedCatalog.localCatalogRunId,
   crmExportSha256: originalCatalog.sourceSha256,
   engineCommit,
   input: inputFile,

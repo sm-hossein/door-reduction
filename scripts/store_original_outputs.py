@@ -16,6 +16,20 @@ def main() -> None:
     args = parser.parse_args()
     capture = json.load(sys.stdin)
     rows = capture.pop("rows")
+
+    def normalized(row: dict) -> tuple:
+        output = row.get("output")
+        error = row.get("error")
+        if (output is None) == (error is None):
+            raise ValueError("Every original-output row requires exactly one output or error")
+        return (
+            row["inputIndex"], row["caseId"], row["productId"], row["inputSha256"],
+            row.get("outputSha256"),
+            json.dumps(output, separators=(",", ":")) if output is not None else None,
+            error,
+        )
+
+    incoming = [normalized(row) for row in rows]
     with sqlite3.connect(args.database) as connection:
         existing = connection.execute(
             """SELECT id FROM output_captures
@@ -25,10 +39,13 @@ def main() -> None:
         if existing:
             capture_id = int(existing[0])
             stored = connection.execute(
-                "SELECT COUNT(*) FROM original_outputs WHERE capture_id=?", (capture_id,)
-            ).fetchone()[0]
-            if stored != len(rows):
-                raise RuntimeError("Existing immutable capture has a different case count")
+                """SELECT input_index, case_id, product_id, input_sha256, output_sha256,
+                          output_json, error_text
+                   FROM original_outputs WHERE capture_id=? ORDER BY input_index""",
+                (capture_id,),
+            ).fetchall()
+            if stored != incoming:
+                raise RuntimeError("Existing immutable capture has different content")
         else:
             cursor = connection.execute(
                 """INSERT INTO output_captures(
@@ -42,12 +59,7 @@ def main() -> None:
             capture_id = int(cursor.lastrowid)
             connection.executemany(
                 "INSERT INTO original_outputs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                [(
-                    capture_id, row["inputIndex"], row["caseId"], row["productId"],
-                    row["inputSha256"], row.get("outputSha256"),
-                    json.dumps(row["output"], separators=(",", ":")) if row.get("output") else None,
-                    row.get("error"),
-                ) for row in rows],
+                [(capture_id, *row) for row in incoming],
             )
     print(json.dumps({"captureId": capture_id, "caseCount": len(rows)}, sort_keys=True))
 
