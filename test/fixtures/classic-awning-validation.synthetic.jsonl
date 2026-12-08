@@ -1,0 +1,2 @@
+{"schema_version":1,"engine":"mkz","input_hash":"synthetic-classic-1","input":{"type":"RETRACTABLE AWNING - CLASSIC","Width":144,"ProjectionText":"10' 0\"","Hood":false},"output":{"BackBar":"143 1/2"}}
+{"schema_version":1,"engine":"mkz","input_hash":"synthetic-other-1","input":{"type":"RETRACTABLE AWNING - SUMMIT","Width":144},"output":{"BackBar":"143 1/2"}}

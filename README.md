@@ -119,6 +119,32 @@ validation databases remain reproducible and Git-ignored.
 RP1-T17 verification ran the curated Door/Gate corpus through this boundary: 43,278 of 43,278
 comparisons matched, with zero mismatches and zero errors.
 
+### Classic Awning Product Definition
+
+RP1-T18 adds `RETRACTABLE AWNING - CLASSIC` as the first non-Door Product Definition. It is
+intentionally flat: the retained calculator evaluates one complete assembly, and the available
+evidence does not establish an independently configurable or reusable child assembly. Its 21
+component specifications use stable requirement keys and record required, conditional, optional,
+or calculated applicability. Catalog Component identities remain explicitly `unresolved`; the
+model does not invent local substitutes for unreviewed CRM Components.
+
+Import the public definition into the default local database:
+
+```text
+npm run model:import:classic-awning
+```
+
+To include the private, Git-ignored RP1-T14 clean validation dataset, run:
+
+```text
+python scripts/import_classic_awning_model.py --database .shadow/reduction-model.sqlite --validation-dataset <path-to-awning-validation-dataset.jsonl> --report reports/classic-awning-model-coverage.json
+```
+
+The importer admits only inputs whose exact product key is `RETRACTABLE AWNING - CLASSIC`, stores
+them as configured-product inputs, and reports the admitted count. The validated RP1-T14 local
+dataset contains 573 such cases. This step models applicability and coverage only; it does not run
+or replace the Classic calculation formulas.
+
 ## Local shadow validation
 
 The shadow harness validates a proposed Product Definition mapping without changing CRM or the

@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   createDoorReductionProvider,
+  createSharedReductionModel,
   createSharedReductionModelFromCatalog
 } from "../src/sqliteReductionProvider.js";
 
@@ -70,4 +71,41 @@ test("shared SQLite schema migrates legacy Door-only table and column names", ()
   assert.deepEqual(JSON.parse(migrate.stdout), {
     columns: ["run_id", "input_id", "input_json"], row: ["D1", "{}"]
   });
+});
+
+test("Classic Awning imports as one flat definition with explicit unresolved requirements", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "classic-awning-model-"));
+  const database = path.join(directory, "reduction-model.sqlite");
+  const report = path.join(directory, "coverage.json");
+  const imported = spawnSync(pythonCommand, [...pythonArgs,
+    "scripts/import_classic_awning_model.py",
+    "--database", database,
+    "--validation-dataset", "test/fixtures/classic-awning-validation.synthetic.jsonl",
+    "--report", report
+  ], { encoding: "utf8" });
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.deepEqual(JSON.parse(imported.stdout), {
+    classicValidationCases: 1,
+    componentSpecifications: 21,
+    compositionDecision: "flat",
+    productDefinitionPositions: 0,
+    productDefinitions: 1,
+    resolvedComponents: 0,
+    runId: 1,
+    unresolvedComponents: 21
+  });
+
+  const model = createSharedReductionModel(database);
+  const definition = model.getProductDefinitionByKey("RETRACTABLE AWNING - CLASSIC");
+  assert.equal(definition.definition_type, "unit");
+  assert.deepEqual(model.getPositionsByParentDefinitionId(definition.definition_id), []);
+  const specifications = model.getComponentSpecificationsByDefinitionId(definition.definition_id);
+  assert.equal(specifications.length, 21);
+  assert.equal(specifications.find(item => item.requirement_key === "classic.fabric.main").applicability_kind, "required");
+  assert.ok(specifications.every(item => item.resolution_status === "unresolved" && item.component_id === ""));
+  assert.equal(model.getAllConfiguredInputs().length, 1);
+  assert.equal(model.getAllConfiguredInputs()[0].type, "RETRACTABLE AWNING - CLASSIC");
+  const coverage = JSON.parse(fs.readFileSync(report, "utf8"));
+  assert.equal(coverage.classicValidationCases, 1);
+  assert.match(coverage.sourceDatasetSha256, /^[a-f0-9]{64}$/);
 });

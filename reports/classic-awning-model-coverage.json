@@ -1,0 +1,13 @@
+{
+  "classicValidationCases": 573,
+  "componentSpecifications": 21,
+  "compositionDecision": "flat",
+  "productDefinitionKey": "RETRACTABLE AWNING - CLASSIC",
+  "productDefinitionPositions": 0,
+  "productDefinitions": 1,
+  "resolvedComponents": 0,
+  "schemaVersion": 1,
+  "sourceDatasetSha256": "4a3dc84528ff806e48d38d48a8b3d3cf39c4d6747d1c9327424bcb1642650cce",
+  "task": "RP1-T18",
+  "unresolvedComponents": 21
+}

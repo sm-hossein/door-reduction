@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "productDefinition": {
+    "id": "product:retractable-awning-classic",
+    "sourceId": "local:RP1-T18",
+    "name": "RETRACTABLE AWNING - CLASSIC",
+    "definitionType": "unit",
+    "description": "Classic retractable awning new-build assembly",
+    "productType": "Retractable Awning",
+    "recordStatus": "Local Validation"
+  },
+  "compositionDecision": "flat",
+  "compositionRationale": "The retained Classic calculator evaluates one complete assembly. No independently configurable or reusable subassembly is established by the current evidence.",
+  "componentSpecifications": [
+    {"requirementKey":"classic.frame.back-bar","group":"Frame","section":"Back Bar","applicability":"required","rule":"always","measurement":"calculated-cut-length"},
+    {"requirementKey":"classic.frame.front-bar","group":"Frame","section":"Front Bar","applicability":"required","rule":"always","measurement":"calculated-cut-length"},
+    {"requirementKey":"classic.frame.roller-tube","group":"Frame","section":"Roller Tube","applicability":"required","rule":"always","measurement":"calculated-cut-length"},
+    {"requirementKey":"classic.frame.arms","group":"Frame","section":"Arms","applicability":"calculated","rule":"quantity and placement depend on width, projection, operator and cross-arm result","measurement":"projection-and-calculated-quantity"},
+    {"requirementKey":"classic.frame.arm-attachments","group":"Frame","section":"Arm Attachments","applicability":"calculated","rule":"derived from arm layout","measurement":"calculated-placement"},
+    {"requirementKey":"classic.frame.center-support","group":"Frame","section":"Center Support","applicability":"conditional","rule":"legacy width rule selects support","measurement":"calculated-quantity"},
+    {"requirementKey":"classic.mount.brackets","group":"Mounting","section":"Brackets","applicability":"calculated","rule":"surface, width and custom bracket inputs determine selection and quantity","measurement":"calculated-quantity"},
+    {"requirementKey":"classic.mount.backboard","group":"Mounting","section":"Backboard","applicability":"conditional","rule":"Backboard input selected","measurement":"configured"},
+    {"requirementKey":"classic.operator.motor","group":"Operator","section":"Motor","applicability":"conditional","rule":"motorized operator selected","measurement":"configured-selection"},
+    {"requirementKey":"classic.operator.crank","group":"Operator","section":"Crank","applicability":"conditional","rule":"manual or override crank selected","measurement":"configured-length"},
+    {"requirementKey":"classic.controls.switch-transmitter","group":"Controls","section":"Switch / Transmitter","applicability":"conditional","rule":"configured control selected","measurement":"configured-selection"},
+    {"requirementKey":"classic.controls.motion-sensor","group":"Controls","section":"Motion Sensor","applicability":"optional","rule":"MotionSensor selected","measurement":"configured-selection"},
+    {"requirementKey":"classic.controls.cord-plug","group":"Controls","section":"Cord / Plug","applicability":"conditional","rule":"motor and plug option require cord or plug","measurement":"configured-selection"},
+    {"requirementKey":"classic.hood.assembly","group":"Hood","section":"Housing / Hood","applicability":"optional","rule":"Hood selected","measurement":"calculated-cut-length"},
+    {"requirementKey":"classic.accessory.wind-legs","group":"Accessories","section":"Wind Support Legs","applicability":"optional","rule":"WindLegText is present and non-zero","measurement":"configured-length"},
+    {"requirementKey":"classic.fabric.main","group":"Fabric","section":"Main Cover","applicability":"required","rule":"always","measurement":"calculated-panels-and-yardage"},
+    {"requirementKey":"classic.fabric.valance","group":"Fabric","section":"Valance","applicability":"optional","rule":"Valance selected","measurement":"calculated-height-and-yardage"},
+    {"requirementKey":"classic.fabric.binding","group":"Fabric","section":"Binding","applicability":"conditional","rule":"Binding configured or required by selected fabric treatment","measurement":"configured-selection"},
+    {"requirementKey":"classic.fabric.front-curtain","group":"Fabric","section":"Front Curtain","applicability":"optional","rule":"FrontCurtainType selected","measurement":"configured-type-drop-and-openness"},
+    {"requirementKey":"classic.accessory.winter-cover","group":"Accessories","section":"Winter Cover","applicability":"optional","rule":"WinterCover selected","measurement":"configured-selection"},
+    {"requirementKey":"classic.accessory.other-hardware","group":"Accessories","section":"Other Hardware","applicability":"conditional","rule":"legacy calculator emits additional hardware for the selected configuration","measurement":"calculated-selection"}
+  ]
+}

@@ -16,10 +16,10 @@ def rows(connection: sqlite3.Connection, query: str, parameters: tuple = ()) -> 
 def export_catalog(database: Path) -> dict:
     with sqlite3.connect(database) as connection:
         run = connection.execute(
-            "SELECT id FROM runs WHERE run_kind = 'crm-catalog' ORDER BY id DESC LIMIT 1"
+            "SELECT id FROM runs WHERE run_kind IN ('crm-catalog', 'shared-catalog') ORDER BY id DESC LIMIT 1"
         ).fetchone()
         if not run:
-            raise RuntimeError("No crm-catalog run found in local SQLite database")
+            raise RuntimeError("No local catalog run found in local SQLite database")
         run_id = int(run[0])
         definitions = rows(connection, "SELECT * FROM product_definitions WHERE run_id = ?", (run_id,))
         positions = rows(connection, "SELECT * FROM product_definition_positions WHERE run_id = ?", (run_id,))

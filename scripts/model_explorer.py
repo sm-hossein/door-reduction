@@ -66,7 +66,8 @@ class ExplorerStore:
                 return rows(connection, """
                     SELECT specification_id AS id, definition_id, component_id,
                            group_name AS component_group, section_name AS section,
-                           side, quantity_rule, measurement
+                           side, quantity_rule, measurement, requirement_key,
+                           applicability_kind, applicability_rule, resolution_status, notes
                     FROM product_definition_components
                     WHERE run_id = ? AND (specification_id LIKE ? OR definition_id LIKE ? OR component_id LIKE ? OR group_name LIKE ? OR section_name LIKE ?)
                     ORDER BY definition_id, specification_id
@@ -108,7 +109,9 @@ class ExplorerStore:
                 """, (run_id, record_id, record_id))
                 related["components"] = rows(connection, """
                     SELECT specification_id AS id, component_id, group_name AS component_group,
-                           section_name AS section, side, quantity_rule, measurement
+                           section_name AS section, side, quantity_rule, measurement,
+                           requirement_key, applicability_kind, applicability_rule,
+                           resolution_status, notes
                     FROM product_definition_components
                     WHERE run_id = ? AND definition_id = ? ORDER BY specification_id
                 """, (run_id, record_id))
@@ -123,7 +126,8 @@ class ExplorerStore:
                 record = connection.execute("""
                     SELECT specification_id AS id, definition_id, component_id,
                            group_name AS component_group, section_name AS section,
-                           side, quantity_rule, measurement
+                           side, quantity_rule, measurement, requirement_key,
+                           applicability_kind, applicability_rule, resolution_status, notes
                     FROM product_definition_components WHERE run_id = ? AND specification_id = ?
                 """, (run_id, record_id)).fetchone()
             elif module == "components":
@@ -135,7 +139,9 @@ class ExplorerStore:
                     record = {"id": record["id"], **json.loads(record["component_json"])}
                 related["definition_components"] = rows(connection, """
                     SELECT specification_id AS id, definition_id, group_name AS component_group,
-                           section_name AS section, side, quantity_rule, measurement
+                           section_name AS section, side, quantity_rule, measurement,
+                           requirement_key, applicability_kind, applicability_rule,
+                           resolution_status, notes
                     FROM product_definition_components
                     WHERE run_id = ? AND component_id = ? ORDER BY definition_id, specification_id
                 """, (run_id, record_id))
