@@ -1,0 +1,174 @@
+[
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "506",
+        "Factory": "Somfy",
+        "Motor Name": "506S2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "525",
+        "Factory": "Somfy",
+        "Motor Name": "525A2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "535",
+        "Factory": "Somfy",
+        "Motor Name": "535A2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "550",
+        "Factory": "Somfy",
+        "Motor Name": "550R2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "660",
+        "Factory": "Somfy",
+        "Motor Name": "660R2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "680",
+        "Factory": "Somfy",
+        "Motor Name": "680R2"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Motor Size": "6100",
+        "Factory": "Somfy",
+        "Motor Name": "6100R2"
+    },
+
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "506",
+        "Factory": "Somfy",
+        "Motor Name": "506S2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "525",
+        "Factory": "Somfy",
+        "Motor Name": "525A2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "535",
+        "Factory": "Somfy",
+        "Motor Name": "535A2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "550",
+        "Factory": "Somfy",
+        "Motor Name": "550R2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "660",
+        "Factory": "Somfy",
+        "Motor Name": "660R2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "680",
+        "Factory": "Somfy",
+        "Motor Name": "680R2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Motor Size": "6100",
+        "Factory": "Somfy",
+        "Motor Name": "6100R2-AltusRTS"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "506",
+        "Factory": "Somfy",
+        "Motor Name": "506S2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "525",
+        "Factory": "Somfy",
+        "Motor Name": "525A2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "535",
+        "Factory": "Somfy",
+        "Motor Name": "535A2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "550",
+        "Factory": "Somfy",
+        "Motor Name": "550R2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "660",
+        "Factory": "Somfy",
+        "Motor Name": "660R2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "680",
+        "Factory": "Somfy",
+        "Motor Name": "680R2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Motor Size": "6100",
+        "Factory": "Somfy",
+        "Motor Name": "6100R2-RTSCMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "506",
+        "Factory": "Somfy",
+        "Motor Name": "506S2-CMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "525",
+        "Factory": "Somfy",
+        "Motor Name": "525A2-CMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "535",
+        "Factory": "Somfy",
+        "Motor Name": "535A2-CMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "550",
+        "Factory": "Somfy",
+        "Motor Name": "550R2-CMO"
+    },
+        {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "660",
+        "Factory": "Somfy",
+        "Motor Name": "660R2-CMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "680",
+        "Factory": "Somfy",
+        "Motor Name": "680R2-CMO"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Motor Size": "6100",
+        "Factory": "Somfy",
+        "Motor Name": "6100R2-CMO"
+    }
+
+]
+
+

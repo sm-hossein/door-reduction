@@ -1,0 +1,34 @@
+[
+    {
+        "awType": "RETRACTABLE AWNING - SUMMIT",
+        "panelAdj": 3,
+        "tab": 0,
+        "defaultInstallTime": 3
+    },
+    {
+        "awType": "RETRACTABLE AWNING - ALPINE",
+        "panelAdj": 3,
+        "tab": 0,
+        "defaultInstallTime": 1.5
+    },
+    {
+        "awType": "RETRACTABLE AWNING - CLASSIC",
+        "panelAdj": 3,
+        "tab": 0,
+        "defaultInstallTime": 1.5
+    },
+    {
+        "awType": "RETRACTABLE AWNING RECOVER - STANDARD FABRIC",
+        "panelAdj": 3,
+        "tab": 0,
+        "defaultInstallTime": 1
+    },
+    {
+        "awType": "RETRACTABLE AWNING RECOVER - UPGRADED FABRIC",
+        "panelAdj": 3,
+        "tab": 0,
+        "defaultInstallTime": 1
+    }
+]
+
+

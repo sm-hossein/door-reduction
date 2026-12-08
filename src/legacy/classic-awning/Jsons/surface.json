@@ -1,0 +1,108 @@
+[
+    {
+        "MountSurfaceID": "1",
+        "MountSurfaceDescription": "Vinyl Siding",
+        "MountSurfaceFastenerLength": 4,
+        "MountSurfaceFastenerType": "Lag",
+        "MountSurfaceTime": 0.5,
+        "LA": -1,
+        "PSW": -1,
+        "SS": -1,
+        "PU": -1,
+        "DA": -1,
+        "PC": -1
+    },
+    {
+        "MountSurfaceID": "2",
+        "MountSurfaceDescription": "Brick/Concrete",
+        "MountSurfaceFastenerLength": 5,
+        "MountSurfaceFastenerType": "Epoxy/All-Thread",
+        "MountSurfaceTime": 0.5,
+        "LA": -1,
+        "PSW": -1,
+        "SS": -1,
+        "PU": -1,
+        "DA": -1,
+        "PC": -1
+    },
+    {
+        "MountSurfaceID": "3",
+        "MountSurfaceDescription": "Stucco/Drivit",
+        "MountSurfaceFastenerLength": 6,
+        "MountSurfaceFastenerType": "Lag",
+        "MountSurfaceTime": 0.25,
+        "LA": -1,
+        "PSW": -1,
+        "SS": -1,
+        "PU": -1,
+        "DA": -1,
+        "PC": -1
+    },
+    {
+        "MountSurfaceID": "4",
+        "MountSurfaceDescription": "Wood Siding",
+        "MountSurfaceFastenerLength": 4,
+        "MountSurfaceFastenerType": "Lag",
+        "MountSurfaceTime": 0,
+        "LA": -1,
+        "PSW": -1,
+        "SS": -1,
+        "PU": -1,
+        "DA": -1,
+        "PC": -1
+    },
+    {
+        "MountSurfaceID": "5",
+        "MountSurfaceDescription": "Roof",
+        "MountSurfaceFastenerLength": 3,
+        "MountSurfaceFastenerType": "Lag",
+        "MountSurfaceTime": 0.5,
+        "LA": -1,
+        "PSW": 0,
+        "SS": -1,
+        "PU": 0,
+        "DA": 0,
+        "PC": -1
+    },
+    {
+        "MountSurfaceID": "6",
+        "MountSurfaceDescription": "Slab",
+        "MountSurfaceFastenerLength": 3.5,
+        "MountSurfaceFastenerType": "3/8' X 3 1/2' Wedge",
+        "MountSurfaceTime": 0,
+        "LA": 0,
+        "PSW": 0,
+        "SS": 0,
+        "PU": 0,
+        "DA": 0,
+        "PC": 0
+    },
+    {
+        "MountSurfaceID": "7",
+        "MountSurfaceDescription": "Footer",
+        "MountSurfaceFastenerLength": 0,
+        "MountSurfaceFastenerType": "Footer",
+        "MountSurfaceTime": 0,
+        "LA": 0,
+        "PSW": 0,
+        "SS": 0,
+        "PU": 0,
+        "DA": 0,
+        "PC": 0
+    },
+    {
+        "MountSurfaceID": "8",
+        "MountSurfaceDescription": "Hybrid",
+        "MountSurfaceFastenerLength": 0,
+        "MountSurfaceFastenerType": "MountSurfaceFastenerType",
+        "MountSurfaceTime": 0,
+        "LA": 0,
+        "PSW": 0,
+        "SS": 0,
+        "PU": 0,
+        "DA": 0,
+        "PC": 0
+    }
+]
+
+

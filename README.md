@@ -145,6 +145,23 @@ To include the private, Git-ignored RP1-T14 clean validation dataset, run:
 python scripts/import_classic_awning_model.py --database .shadow/reduction-model.sqlite --validation-dataset <path-to-awning-validation-dataset.jsonl> --report reports/classic-awning-model-coverage.json
 ```
 
+### Classic Awning calculation adapter
+
+RP1-T19 packages the retained production Classic calculator under
+`src/legacy/classic-awning/` and exposes it through `createClassicAwningAdapter` and the
+product-neutral `createReductionDispatcher`. The legacy formulas remain isolated; the adapter
+turns their object output into component rows keyed by the RP1-T18 requirements and retains the
+complete legacy output for exact oracle comparison. It does not query CRM or replace the Door
+calculation path.
+
+Validate the adapter against the private clean oracle corpus without committing row-level data:
+
+```bash
+npm run reduction:classic-awning:validate -- <path-to-awning-validation-dataset.jsonl>
+```
+
+The committed aggregate report records 573/573 exact matches, zero mismatches, and zero errors.
+
 The importer admits only inputs whose exact product key is `RETRACTABLE AWNING - CLASSIC`, stores
 them as configured-product inputs, and reports the admitted count. The validated RP1-T14 local
 dataset contains 573 such cases. This step models applicability and coverage only; it does not run

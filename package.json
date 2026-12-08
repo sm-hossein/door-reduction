@@ -10,6 +10,7 @@
     "shadow:door": "node scripts/run-shadow-validation.js",
     "model:import:door": "python scripts/import_crm_catalog.py --input .shadow/crm-door-catalog.json --database .shadow/reduction-model.sqlite --legacy-data-dir data --static-table-dir src",
     "model:import:classic-awning": "python scripts/import_classic_awning_model.py --database .shadow/reduction-model.sqlite",
+    "reduction:classic-awning:validate": "node scripts/validate-classic-awning-adapter.js",
     "model:explore": "python scripts/model_explorer.py --database .shadow/reduction-model.sqlite",
     "reduction:sqlite:validate": "node scripts/validate-sqlite-reduction-provider.js",
     "reduction:sqlite:validate-all": "node scripts/validate-all-sqlite-reductions.js",

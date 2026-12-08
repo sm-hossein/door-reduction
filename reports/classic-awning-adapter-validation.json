@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "task": "RP1-T19",
+  "productDefinitionKey": "RETRACTABLE AWNING - CLASSIC",
+  "datasetSha256": "4a3dc84528ff806e48d38d48a8b3d3cf39c4d6747d1c9327424bcb1642650cce",
+  "total": 573,
+  "matches": 573,
+  "mismatches": 0,
+  "errors": 0,
+  "mismatchFields": [],
+  "structuredOutput": true,
+  "privateRowsCommitted": false
+}

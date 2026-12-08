@@ -1,0 +1,173 @@
+[
+    
+    {
+        "id": "LLAZA40",
+        "ProjectionDescription": "3'4",
+        "FoldedLength": 24,
+        "Torque": 17,
+        "PanelLength": 60,
+        "MaxHeight": 96
+    },
+    {
+        "id": "LLAZA60",
+        "ProjectionDescription": "5'0",
+        "FoldedLength": 34,
+        "Torque": 17,
+        "PanelLength": 80,
+        "MaxHeight": 96
+    },
+    {
+        "id": "LLAZA78",
+        "ProjectionDescription": "6'6",
+        "FoldedLength": 43,
+        "Torque": 17,
+        "PanelLength": 98,
+        "MaxHeight": 100
+    },
+    {
+        "id": "LLAZA98",
+        "ProjectionDescription": "8'2",
+        "FoldedLength": 53,
+        "Torque": 17,
+        "PanelLength": 118,
+        "MaxHeight": 105
+    },
+    {
+        "id": "LLAZA118",
+        "ProjectionDescription": "9'10",
+        "FoldedLength": 63,
+        "Torque": 18,
+        "PanelLength": 138,
+        "MaxHeight": 109
+    },
+    {
+        "id": "LLAZA137",
+        "ProjectionDescription": "11'5",
+        "FoldedLength": 73,
+        "Torque": 22,
+        "PanelLength": 157,
+        "MaxHeight": 0
+    },
+    {
+        "id": "LLAZA157",
+        "ProjectionDescription": "13'1",
+        "FoldedLength": 83,
+        "Torque": 22,
+        "PanelLength": 177,
+        "MaxHeight": 0
+    },
+    {
+        "id": "Spettmann60",
+        "ProjectionDescription": "5'0",
+        "FoldedLength": 39.25,
+        "Torque": 8,
+        "PanelLength": 80,
+        "MaxHeight": 96
+    },
+    {
+        "id": "Spettmann72",
+        "ProjectionDescription": "6'0",
+        "FoldedLength": 38,
+        "Torque": 13,
+        "PanelLength": 92,
+        "MaxHeight": 100
+    },
+    {
+        "id": "Spettmann96",
+        "ProjectionDescription": "8'0",
+        "FoldedLength": 48,
+        "Torque": 13,
+        "PanelLength": 116,
+        "MaxHeight": 105
+    },
+    {
+        "id": "Spettmann120",
+        "ProjectionDescription": "10'0",
+        "FoldedLength": 61,
+        "Torque": 13,
+        "PanelLength": 140,
+        "MaxHeight": 109
+    },
+    {
+        "id": "Spettmann144",
+        "ProjectionDescription": "12'0",
+        "FoldedLength": 74,
+        "Torque": 18,
+        "PanelLength": 164,
+        "MaxHeight": 114
+    },
+    {
+        "id": "Spettmann156",
+        "ProjectionDescription": "13'0",
+        "FoldedLength": 81,
+        "Torque": 18,
+        "PanelLength": 176,
+        "MaxHeight": 118
+    },
+    {
+        "id": "0",
+        "ProjectionDescription": "0",
+        "FoldedLength": 0,
+        "Torque": 0,
+        "PanelLength": 0,
+        "MaxHeight": 0
+    },
+    {
+        "id": "-1",
+        "ProjectionDescription": "N/A",
+        "FoldedLength": 1,
+        "Torque": 1,
+        "PanelLength": 1,
+        "MaxHeight": 1
+    },
+    {
+        "id": "Spettmann40",
+        "ProjectionDescription": "3'4",
+        "FoldedLength": 24,
+        "Torque": 17,
+        "PanelLength": 60,
+        "MaxHeight": 96
+    },
+    {
+        "id": "Spettmann78",
+        "ProjectionDescription": "6'6",
+        "FoldedLength": 43,
+        "Torque": 17,
+        "PanelLength": 98,
+        "MaxHeight": 100
+    },
+    {
+        "id": "Spettmann98",
+        "ProjectionDescription": "8'2",
+        "FoldedLength": 53,
+        "Torque": 17,
+        "PanelLength": 118,
+        "MaxHeight": 105
+    },
+    {
+        "id": "Spettmann118",
+        "ProjectionDescription": "9'10",
+        "FoldedLength": 63,
+        "Torque": 18,
+        "PanelLength": 138,
+        "MaxHeight": 109
+    },
+    {
+        "id": "Spettmann137",
+        "ProjectionDescription": "11'5",
+        "FoldedLength": 73,
+        "Torque": 22,
+        "PanelLength": 157,
+        "MaxHeight": 0
+    },
+    {
+        "id": "Spettmann157",
+        "ProjectionDescription": "13'1",
+        "FoldedLength": 83,
+        "Torque": 22,
+        "PanelLength": 177,
+        "MaxHeight": 0
+    }
+]
+
+

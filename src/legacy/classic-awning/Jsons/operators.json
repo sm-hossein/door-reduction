@@ -1,0 +1,247 @@
+[
+    {
+        "OperatorTypeId": "No Motor - Hand Crank Only",
+        "Back Adjustment": 3,
+        "Roller Adjustment": 4,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType":"Classic"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 5.25,
+        "GetsCrank": true,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Classic"
+    },
+    {
+        "OperatorTypeId": "No Motor - Recover",
+        "Back Adjustment": 0,
+        "Roller Adjustment": 0,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Classic"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.875,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Classic"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 5.25,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Classic"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.875,
+        "GetsCrank": false,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Classic"
+    },
+        {
+        "OperatorTypeId": "No Motor - Hand Crank Only",
+        "Back Adjustment": 3,
+        "Roller Adjustment": 4,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.5,
+        "GetsCrank": true,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "No Motor - Recover",
+        "Back Adjustment": 0,
+        "Roller Adjustment": 0,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.125,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.5,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.125,
+        "GetsCrank": false,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+            {
+        "OperatorTypeId": "No Motor - Hand Crank Only",
+        "Back Adjustment": 3,
+        "Roller Adjustment": 4,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.5,
+        "GetsCrank": true,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "No Motor - Recover",
+        "Back Adjustment": 0,
+        "Roller Adjustment": 0,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.125,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.5,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Back Adjustment": 2.75,
+        "Roller Adjustment": 6.125,
+        "GetsCrank": false,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Alpine"
+    },
+
+
+
+    {
+        "OperatorTypeId": "No Motor - Hand Crank Only",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.875,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Manual Override",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.875,
+        "GetsCrank": true,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    },
+    {
+        "OperatorTypeId": "No Motor - Recover",
+        "Back Adjustment": 0,
+        "Roller Adjustment": 0,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Standard",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.75,
+        "GetsCrank": false,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    },
+    {
+        "OperatorTypeId": "Remote Motor - Manual Override",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.375,
+        "GetsCrank": true,
+        "InstallTime": 0,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    },
+    {
+        "OperatorTypeId": "Switch Motor - Standard",
+        "Back Adjustment": 1.5,
+        "Roller Adjustment": 4.5,
+        "GetsCrank": false,
+        "InstallTime": 0.25,
+        "ShowInterior": false,
+        "ShowExterior": true,
+        "AwningType": "Summit"
+    }
+]
+
+
