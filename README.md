@@ -125,8 +125,13 @@ RP1-T18 adds `RETRACTABLE AWNING - CLASSIC` as the first non-Door Product Defini
 intentionally flat: the retained calculator evaluates one complete assembly, and the available
 evidence does not establish an independently configurable or reusable child assembly. Its 21
 component specifications use stable requirement keys and record required, conditional, optional,
-or calculated applicability. Catalog Component identities remain explicitly `unresolved`; the
-model does not invent local substitutes for unreviewed CRM Components.
+or calculated applicability.
+
+Fifteen local Components are generated from selected identity fields in read-only Zoho CRM
+`Products` records: record ID, product name, product category, and description. Pricing, stock,
+ownership, customer, and operational fields are neither copied nor required at runtime. The local
+Component records retain their source-product evidence but do not query or depend on CRM. Six
+requirements without a suitable Product source remain explicitly `unresolved`.
 
 Import the public definition into the default local database:
 

@@ -73,7 +73,7 @@ test("shared SQLite schema migrates legacy Door-only table and column names", ()
   });
 });
 
-test("Classic Awning imports as one flat definition with explicit unresolved requirements", () => {
+test("Classic Awning imports generated local Components and explicit unresolved requirements", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "classic-awning-model-"));
   const database = path.join(directory, "reduction-model.sqlite");
   const report = path.join(directory, "coverage.json");
@@ -90,9 +90,9 @@ test("Classic Awning imports as one flat definition with explicit unresolved req
     compositionDecision: "flat",
     productDefinitionPositions: 0,
     productDefinitions: 1,
-    resolvedComponents: 0,
+    resolvedComponents: 15,
     runId: 1,
-    unresolvedComponents: 21
+    unresolvedComponents: 6
   });
 
   const model = createSharedReductionModel(database);
@@ -102,7 +102,12 @@ test("Classic Awning imports as one flat definition with explicit unresolved req
   const specifications = model.getComponentSpecificationsByDefinitionId(definition.definition_id);
   assert.equal(specifications.length, 21);
   assert.equal(specifications.find(item => item.requirement_key === "classic.fabric.main").applicability_kind, "required");
-  assert.ok(specifications.every(item => item.resolution_status === "unresolved" && item.component_id === ""));
+  assert.equal(specifications.filter(item => item.resolution_status === "generated-local").length, 15);
+  assert.equal(specifications.filter(item => item.resolution_status === "unresolved").length, 6);
+  const hood = model.getComponentById("classic.hood");
+  assert.equal(hood.Name, "Classic Awning Hood");
+  assert.equal(hood["Source Module"], "Products");
+  assert.ok(hood["Source Products"].some(item => item.name === "Awning - Hood"));
   assert.equal(model.getAllConfiguredInputs().length, 1);
   assert.equal(model.getAllConfiguredInputs()[0].type, "RETRACTABLE AWNING - CLASSIC");
   const coverage = JSON.parse(fs.readFileSync(report, "utf8"));

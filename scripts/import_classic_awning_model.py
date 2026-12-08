@@ -57,6 +57,10 @@ def import_model(database: Path, manifest_path: Path, validation_path: Path | No
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     definition = manifest["productDefinition"]
     specifications = manifest["componentSpecifications"]
+    generated_components = manifest.get("generatedComponents", [])
+    component_by_requirement = {
+        item["requirementKey"]: item for item in generated_components
+    }
     cases = _validation_cases(validation_path)
     database.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(database) as connection:
@@ -87,6 +91,10 @@ def import_model(database: Path, manifest_path: Path, validation_path: Path | No
                 "DELETE FROM product_definitions WHERE run_id = ? AND definition_id = ?",
                 (run_id, definition["id"]),
             )
+            connection.execute(
+                "DELETE FROM proposed_components WHERE run_id = ? AND component_id LIKE 'classic.%'",
+                (run_id,),
+            )
         connection.execute(
             """INSERT INTO product_definitions(
                 run_id, definition_id, source_id, name, definition_type, description,
@@ -96,18 +104,44 @@ def import_model(database: Path, manifest_path: Path, validation_path: Path | No
              definition["definitionType"], definition["description"],
              definition["productType"], definition["recordStatus"]),
         )
+        specification_by_requirement = {
+            item["requirementKey"]: item for item in specifications
+        }
+        for component in generated_components:
+            specification = specification_by_requirement[component["requirementKey"]]
+            normalized = {
+                "Component ID": component["componentId"],
+                "Name": component["name"],
+                "Description": f"Generated local Classic Awning component for {specification['section']}",
+                "Group": specification["group"],
+                "Category": component["category"],
+                "Source Module": "Products",
+                "Source Products": component["sourceProducts"],
+                "Source Use": "Selected identity fields only; no live CRM dependency",
+            }
+            connection.execute(
+                "INSERT INTO proposed_components VALUES (?, ?, ?)",
+                (run_id, component["componentId"], json.dumps(normalized, sort_keys=True)),
+            )
         for index, specification in enumerate(specifications, 1):
+            generated_component = component_by_requirement.get(specification["requirementKey"])
+            component_id = generated_component["componentId"] if generated_component else ""
+            resolution_status = "generated-local" if generated_component else "unresolved"
+            notes = (
+                "Generated locally from selected Zoho CRM Products identity fields"
+                if generated_component else "No suitable CRM Product source identified"
+            )
             connection.execute(
                 """INSERT INTO product_definition_components(
                     run_id, specification_id, definition_id, component_id, group_name,
                     section_name, side, quantity_rule, measurement, source_product_id,
                     requirement_key, applicability_kind, applicability_rule,
                     resolution_status, notes
-                ) VALUES (?, ?, ?, '', ?, ?, '', '', ?, ?, ?, ?, ?, 'unresolved', ?)""",
-                (run_id, f"classic-spec:{index:02d}", definition["id"], specification["group"],
+                ) VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?)""",
+                (run_id, f"classic-spec:{index:02d}", definition["id"], component_id, specification["group"],
                  specification["section"], specification["measurement"], PRODUCT_KEY,
                  specification["requirementKey"], specification["applicability"],
-                 specification["rule"], "Catalog Component identity requires owner review"),
+                 specification["rule"], resolution_status, notes),
             )
         for input_hash, inputs in cases:
             stored = {"Input ID": f"awning:classic:{input_hash}", "Product Definition Key": PRODUCT_KEY, **inputs}
@@ -121,8 +155,8 @@ def import_model(database: Path, manifest_path: Path, validation_path: Path | No
         "productDefinitions": 1,
         "productDefinitionPositions": 0,
         "componentSpecifications": len(specifications),
-        "resolvedComponents": 0,
-        "unresolvedComponents": len(specifications),
+        "resolvedComponents": len(generated_components),
+        "unresolvedComponents": len(specifications) - len(generated_components),
         "classicValidationCases": len(cases),
     }
 
