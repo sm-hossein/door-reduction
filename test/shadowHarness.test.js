@@ -305,7 +305,7 @@ test("local SQLite store persists definitions, results, and comparisons", () => 
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.existsSync(database), true);
-  const query = spawnSync(pythonCommand, [...pythonArgs, "-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from comparisons').fetchone()[0])", database], { encoding: "utf8" });
+  const query = spawnSync(pythonCommand, [...pythonArgs, "-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from calculation_comparisons').fetchone()[0])", database], { encoding: "utf8" });
   assert.equal(query.status, 0, query.stderr);
   assert.equal(query.stdout.trim(), "1");
   const componentQuery = spawnSync(pythonCommand, [...pythonArgs, "-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from proposed_components').fetchone()[0])", database], { encoding: "utf8" });

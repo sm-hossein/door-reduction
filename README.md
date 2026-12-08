@@ -97,6 +97,28 @@ and restores the previously selected value.
 
 The legacy VBA modules are retained in `legacy-access-vba/` to make parity checks and migration debugging possible. The local Access database itself is intentionally ignored because it is a large, environment-specific artifact.
 
+## Shared local reduction model
+
+The local SQLite model is product-neutral at its storage and provider boundary. It stores
+configured product inputs, Product Definitions, optional Product Definition Positions, Product
+Definition Components, Components, reference tables, calculation results, and comparisons.
+`createSharedReductionModel()` exposes those concepts without Door terminology.
+
+The existing Node.js Door calculator is unchanged. `createDoorReductionProvider()` is the thin
+compatibility adapter that translates the shared model back to its established `getDoorById`,
+side, and Door Type provider calls. New product families should use the shared interface instead
+of adding their vocabulary to the shared storage schema. The next intended adapter is Classic
+Awning; most Classic definitions can begin flat and do not require positioned children.
+
+New local databases default to `.shadow/reduction-model.sqlite`. The shared provider can read an
+older database without modifying it. A subsequent import or validation write migrates the former
+`reduction_inputs`, `results`, and `comparisons` table and column names in place without changing
+their JSON payloads. Keep a backup when the private local database is irreplaceable; normal
+validation databases remain reproducible and Git-ignored.
+
+RP1-T17 verification ran the curated Door/Gate corpus through this boundary: 43,278 of 43,278
+comparisons matched, with zero mismatches and zero errors.
+
 ## Local shadow validation
 
 The shadow harness validates a proposed Product Definition mapping without changing CRM or the
@@ -120,19 +142,19 @@ npm run shadow:door
 Choose other local fixture IDs or output locations with:
 
 ```bash
-node scripts/run-shadow-validation.js --doors=15681,15692 --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
+node scripts/run-shadow-validation.js --doors=15681,15692 --database=.shadow/reduction-model.sqlite --report=.shadow/latest-report.txt
 ```
 
 Replay an already sanitized snapshot instead of capturing the bundled CSV fixtures:
 
 ```bash
-node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
+node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --database=.shadow/reduction-model.sqlite --report=.shadow/latest-report.txt
 ```
 
 Validate an independently prepared proposed model against that snapshot:
 
 ```bash
-node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --model=path/to/proposed-model.json --database=.shadow/door-shadow.sqlite --report=.shadow/latest-report.txt
+node scripts/run-shadow-validation.js --snapshot=path/to/sanitized-snapshot.json --model=path/to/proposed-model.json --database=.shadow/reduction-model.sqlite --report=.shadow/latest-report.txt
 ```
 
 The proposed-model JSON object requires four arrays: `definitions`, `productDefinitionPositions`,
@@ -186,7 +208,7 @@ server binds to `127.0.0.1`, opens SQLite in read-only mode, and provides no edi
 On Unix, or when the Windows Python launcher is unavailable, run:
 
 ```bash
-python3 scripts/model_explorer.py --database .shadow/door-shadow.sqlite
+python3 scripts/model_explorer.py --database .shadow/reduction-model.sqlite
 ```
 
 ## Project structure

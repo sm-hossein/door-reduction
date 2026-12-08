@@ -9,7 +9,7 @@ const args = Object.fromEntries(process.argv.slice(2).map(value => {
   return [key, rest.join("=") || true];
 }));
 const doorIds = String(args.doors || "15681,15692").split(",").map(value => value.trim()).filter(Boolean);
-const database = path.resolve(String(args.database || ".shadow/door-shadow.sqlite"));
+const database = path.resolve(String(args.database || ".shadow/reduction-model.sqlite"));
 const reportPath = path.resolve(String(args.report || ".shadow/latest-report.txt"));
 
 const snapshot = args.snapshot

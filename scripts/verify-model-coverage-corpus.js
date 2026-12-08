@@ -5,7 +5,7 @@ import { createCsvDataProvider } from "../src/dataProvider.js";
 import { createSqliteReductionProvider } from "../src/sqliteReductionProvider.js";
 
 const corpus = "data/validation/Door.model-coverage.csv";
-const database = process.env.DOOR_SHADOW_DATABASE || ".shadow/door-shadow.sqlite";
+const database = process.env.REDUCTION_MODEL_DATABASE || process.env.DOOR_SHADOW_DATABASE || ".shadow/reduction-model.sqlite";
 const baseline = createCsvDataProvider({ doorFile: corpus });
 const sqlite = createSqliteReductionProvider(database);
 const candidate = {

@@ -9,28 +9,11 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from shadow_store import SCHEMA
-
-
-DEFINITION_COLUMNS = (
-    "description", "product_type", "default_lock", "glass_type", "rating", "record_status"
-)
+from shadow_store import ensure_schema as ensure_shared_schema
 
 
 def ensure_schema(connection: sqlite3.Connection) -> None:
-    connection.executescript(SCHEMA)
-    run_columns = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
-    if "run_kind" not in run_columns:
-        connection.execute("ALTER TABLE runs ADD COLUMN run_kind TEXT NOT NULL DEFAULT 'validation'")
-    definition_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definitions)")}
-    for name in DEFINITION_COLUMNS:
-        if name not in definition_columns:
-            connection.execute(f"ALTER TABLE product_definitions ADD COLUMN {name} TEXT")
-    component_columns = {row[1] for row in connection.execute("PRAGMA table_info(product_definition_components)")}
-    if "measurement" not in component_columns:
-        connection.execute("ALTER TABLE product_definition_components ADD COLUMN measurement TEXT")
-    if "source_product_id" not in component_columns:
-        connection.execute("ALTER TABLE product_definition_components ADD COLUMN source_product_id TEXT")
+    ensure_shared_schema(connection)
 
 
 def javascript_array(path: Path) -> list:
@@ -234,7 +217,7 @@ def import_catalog(
         run_id = int(cursor.lastrowid)
         for door in doors or []:
             connection.execute(
-                "INSERT INTO reduction_inputs VALUES (?, ?, ?)",
+                "INSERT INTO configured_product_inputs VALUES (?, ?, ?)",
                 (run_id, value(door, "Door ID"), json.dumps(door, sort_keys=True)),
             )
         for table_name, table_rows in (static_tables or {}).items():

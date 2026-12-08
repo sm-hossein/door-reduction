@@ -144,8 +144,9 @@ class ExplorerStore:
                     SELECT id, created_at, all_match, run_kind FROM runs WHERE id = ?
                 """, (record_id,)).fetchone()
                 related["comparisons"] = rows(connection, """
-                    SELECT door_id AS id, door_type, matches, current_count, shadow_count, differences_json
-                    FROM comparisons WHERE run_id = ? ORDER BY door_id
+                    SELECT input_id AS id, product_type, matches, current_count,
+                           candidate_count, differences_json
+                    FROM calculation_comparisons WHERE run_id = ? ORDER BY input_id
                 """, (record_id,))
             else:
                 raise KeyError(module)

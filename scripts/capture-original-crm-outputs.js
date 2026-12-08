@@ -10,7 +10,7 @@ import { createSqliteReductionProvider } from "../src/sqliteReductionProvider.js
 import { getGitProvenance } from "./baseline-provenance.js";
 
 const baselineDatabase = process.env.DOOR_ORIGINAL_BASELINE_DATABASE || ".shadow/door-original-baseline.sqlite";
-const composedDatabase = process.env.DOOR_SHADOW_DATABASE || ".shadow/door-shadow.sqlite";
+const composedDatabase = process.env.REDUCTION_MODEL_DATABASE || process.env.DOOR_SHADOW_DATABASE || ".shadow/reduction-model.sqlite";
 const inputFile = process.argv[2] || "data/validation/Door.model-coverage.csv";
 const reportFile = process.argv[3] || "reports/original-crm-baseline-validation.json";
 const pythonCommand = process.env.PYTHON || (process.platform === "win32" ? "py" : "python3");

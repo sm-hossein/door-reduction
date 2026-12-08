@@ -6,7 +6,7 @@ import { ExportDoorDataToJSON } from "../src/calcDoorOutput.js";
 import { createCsvDataProvider } from "../src/dataProvider.js";
 import { createSqliteReductionProvider } from "../src/sqliteReductionProvider.js";
 
-const database = process.env.DOOR_SHADOW_DATABASE || ".shadow/door-shadow.sqlite";
+const database = process.env.REDUCTION_MODEL_DATABASE || process.env.DOOR_SHADOW_DATABASE || ".shadow/reduction-model.sqlite";
 const pythonCommand = process.env.PYTHON || (process.platform === "win32" ? "py" : "python3");
 const pythonArgs = !process.env.PYTHON && process.platform === "win32" ? ["-3"] : [];
 const quietContext = () => ({ log: { INFO() {}, WARNING() {}, ERROR() {} } });

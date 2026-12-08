@@ -7,7 +7,6 @@ import json
 import sqlite3
 from pathlib import Path
 
-
 def rows(connection: sqlite3.Connection, query: str, parameters: tuple = ()) -> list[dict]:
     cursor = connection.execute(query, parameters)
     columns = [item[0] for item in cursor.description]
@@ -27,8 +26,13 @@ def export_catalog(database: Path) -> dict:
         specifications = rows(
             connection, "SELECT * FROM product_definition_components WHERE run_id = ?", (run_id,)
         )
-        doors = [json.loads(item["door_json"]) for item in rows(
-            connection, "SELECT door_json FROM reduction_inputs WHERE run_id = ?", (run_id,)
+        has_shared_inputs = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'configured_product_inputs'"
+        ).fetchone()
+        input_table = "configured_product_inputs" if has_shared_inputs else "reduction_inputs"
+        input_column = "input_json" if has_shared_inputs else "door_json"
+        configured_inputs = [json.loads(item["input_json"]) for item in rows(
+            connection, f"SELECT {input_column} AS input_json FROM {input_table} WHERE run_id = ?", (run_id,)
         )]
         static_tables: dict[str, list[dict]] = {}
         for item in rows(connection, """
@@ -46,8 +50,8 @@ def export_catalog(database: Path) -> dict:
         "positions": positions,
         "productDefinitionComponents": specifications,
         "components": components,
-        "doors": doors,
-        "staticTables": static_tables,
+        "configuredInputs": configured_inputs,
+        "referenceTables": static_tables,
     }
 
 
